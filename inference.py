@@ -2,36 +2,36 @@ import os
 from openai import OpenAI
 import requests
 
-# REQUIRED ENV VARIABLES
-API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
+# ✅ LLM PROXY (MANDATORY - provided by hackathon)
+API_BASE_URL = os.getenv("API_BASE_URL")
+API_KEY = os.getenv("API_KEY")
 MODEL_NAME = os.getenv("MODEL_NAME", "gpt-4.1-mini")
-HF_TOKEN = os.getenv("HF_TOKEN")
 
-if HF_TOKEN is None:
-    raise ValueError("HF_TOKEN environment variable is required")
+if API_BASE_URL is None or API_KEY is None:
+    raise ValueError("API_BASE_URL and API_KEY are required")
 
-# Initialize OpenAI client (MANDATORY)
+# ✅ OpenAI client via LiteLLM proxy
 client = OpenAI(
-    base_url="https://api.openai.com/v1",
-    api_key=HF_TOKEN
+    base_url=os.environ["API_BASE_URL"],
+    api_key=os.environ["API_KEY"]
 )
 
-BASE_URL = API_BASE_URL
+# ✅ Your FastAPI environment (DO NOT CHANGE)
+ENV_URL = "https://varshachukka-sql-debugging-repl-environment.hf.space"
 
 
 def generate_sql(problem):
-    problem = problem.lower()
+    response = client.chat.completions.create(
+        model=MODEL_NAME,
+        messages=[
+            {"role": "system", "content": "You are an expert SQL generator. Only return SQL query."},
+            {"role": "user", "content": problem}
+        ]
+    )
 
-    if "all users" in problem:
-        return "SELECT * FROM users"
-
-    if "id > 1" in problem:
-        return "SELECT * FROM users WHERE id > 1"
-
-    if "join" in problem:
-        return "SELECT users.id, users.name, orders.amount FROM users JOIN orders ON users.id = orders.user_id"
-
-    return "SELECT * FROM users"
+    sql = response.choices[0].message.content.strip()
+    sql = sql.replace("```sql", "").replace("```", "").strip()
+    return sql
 
 
 def run_task(task_id):
@@ -42,18 +42,20 @@ def run_task(task_id):
     print(f"[START] task={task_id} env=sql-debug model={MODEL_NAME}")
 
     try:
-        #FIX: POST instead of GET
-        res = requests.post(f"{BASE_URL}/reset?task_id={task_id}")
+        # ✅ RESET (POST required)
+        res = requests.post(f"{ENV_URL}/reset?task_id={task_id}")
         res_json = res.json()
+
         problem = res_json["problem"]
 
-        # GENERATE ACTION
+
+        # GENERATE SQL
         action = generate_sql(problem)
         step_count += 1
 
         # STEP
         step_res = requests.post(
-            f"{BASE_URL}/step",
+            f"{ENV_URL}/step",
             json={"sql_query": action}
         )
         step_json = step_res.json()
@@ -63,7 +65,6 @@ def run_task(task_id):
 
         rewards.append(f"{reward:.2f}")
 
-        #FIX: error=null (no quotes)
         print(
             f"[STEP] step={step_count} action={action} reward={reward:.2f} "
             f"done={'true' if done else 'false'} error=null"

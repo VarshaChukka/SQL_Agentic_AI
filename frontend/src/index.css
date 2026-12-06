@@ -1,0 +1,428 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300;1,9..40,400&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =============================================
+   CSS DESIGN TOKENS
+   ============================================= */
+:root {
+  --ink-950: #07070A;
+  --ink-900: #0A0A0F;
+  --ink-850: #0E0E14;
+  --ink-800: #111118;
+  --ink-700: #16162000;
+  --ink-600: #1E1E2A;
+  --ink-500: #252535;
+  --ink-400: #2E2E42;
+  --ink-300: #3A3A52;
+
+  --gold: #C9A96E;
+  --gold-light: #DFC08C;
+  --gold-dark: #A8854A;
+  --gold-glow: rgba(201, 169, 110, 0.12);
+
+  --sapphire: #5B8DB8;
+  --sapphire-light: #7AADD4;
+  --sapphire-glow: rgba(91, 141, 184, 0.12);
+
+  --violet: #8B7EC8;
+  --violet-light: #A89EDB;
+  --violet-glow: rgba(139, 126, 200, 0.12);
+
+  --text-primary: #E8E6E0;
+  --text-secondary: #A0A0B8;
+  --text-muted: #6A6A82;
+  --text-ghost: #3E3E52;
+
+  --border: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.1);
+  --border-accent: rgba(201, 169, 110, 0.25);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+
+/* =============================================
+   BASE RESET & DEFAULTS
+   ============================================= */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--ink-950);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* =============================================
+   SCROLLBAR STYLING
+   ============================================= */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ink-300);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* =============================================
+   SQL SYNTAX HIGHLIGHTING
+   ============================================= */
+.sql-keyword {
+  color: #C9A96E;
+  font-weight: 500;
+}
+.sql-string {
+  color: #4CAF7D;
+}
+.sql-number {
+  color: #7AADD4;
+}
+.sql-comment {
+  color: #5A5A72;
+  font-style: italic;
+}
+.sql-function {
+  color: #A89EDB;
+}
+.sql-operator {
+  color: #E0A84A;
+}
+.sql-table {
+  color: #E8E6E0;
+  font-style: italic;
+}
+
+/* =============================================
+   EDITOR CONTAINER
+   ============================================= */
+.editor-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.editor-textarea {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--gold-light);
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  z-index: 2;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+
+.editor-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  white-space: pre;
+  overflow: auto;
+  z-index: 1;
+  color: var(--text-primary);
+}
+
+.editor-textarea::selection {
+  background: rgba(201, 169, 110, 0.2);
+}
+
+/* =============================================
+   GLASS MORPHISM CARD
+   ============================================= */
+.glass-card {
+  background: rgba(22, 22, 30, 0.8);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+}
+
+.glass-card-elevated {
+  background: rgba(30, 30, 42, 0.85);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+}
+
+/* =============================================
+   SHIMMER LOADING EFFECT
+   ============================================= */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 25%,
+    rgba(255, 255, 255, 0.07) 50%,
+    rgba(255, 255, 255, 0.03) 75%
+  );
+  background-size: 1000px 100%;
+  animation: shimmer 2s infinite linear;
+}
+
+/* =============================================
+   EXECUTION PLAN TREE
+   ============================================= */
+.plan-node {
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.plan-node:hover .plan-node-box {
+  border-color: var(--gold);
+  box-shadow: 0 0 20px var(--gold-glow);
+}
+
+.plan-connector {
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 1.5;
+  fill: none;
+}
+
+/* =============================================
+   CUSTOM BUTTON STYLES
+   ============================================= */
+.btn-primary {
+  background: linear-gradient(135deg, rgba(201, 169, 110, 0.15), rgba(201, 169, 110, 0.08));
+  border: 1px solid rgba(201, 169, 110, 0.3);
+  color: var(--gold-light);
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, rgba(201, 169, 110, 0.25), rgba(201, 169, 110, 0.15));
+  border-color: rgba(201, 169, 110, 0.5);
+  box-shadow: 0 0 16px var(--gold-glow);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.btn-sapphire {
+  background: linear-gradient(135deg, rgba(91, 141, 184, 0.15), rgba(91, 141, 184, 0.08));
+  border: 1px solid rgba(91, 141, 184, 0.3);
+  color: var(--sapphire-light);
+  transition: all 0.2s ease;
+}
+
+.btn-sapphire:hover {
+  background: linear-gradient(135deg, rgba(91, 141, 184, 0.25), rgba(91, 141, 184, 0.15));
+  border-color: rgba(91, 141, 184, 0.5);
+  box-shadow: 0 0 16px var(--sapphire-glow);
+}
+
+/* =============================================
+   STATUS BADGES
+   ============================================= */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.badge-error {
+  background: rgba(224, 107, 107, 0.12);
+  border: 1px solid rgba(224, 107, 107, 0.25);
+  color: #E06B6B;
+}
+
+.badge-success {
+  background: rgba(76, 175, 125, 0.12);
+  border: 1px solid rgba(76, 175, 125, 0.25);
+  color: #4CAF7D;
+}
+
+.badge-warning {
+  background: rgba(224, 168, 74, 0.12);
+  border: 1px solid rgba(224, 168, 74, 0.25);
+  color: #E0A84A;
+}
+
+.badge-info {
+  background: rgba(91, 141, 184, 0.12);
+  border: 1px solid rgba(91, 141, 184, 0.25);
+  color: var(--sapphire-light);
+}
+
+/* =============================================
+   NOISE TEXTURE OVERLAY
+   ============================================= */
+.noise-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
+}
+
+/* =============================================
+   DIVIDER
+   ============================================= */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+}
+
+.divider-gold {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 169, 110, 0.3), transparent);
+}
+
+/* =============================================
+   SECTION LABEL
+   ============================================= */
+.section-label {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* =============================================
+   HISTORY ITEM
+   ============================================= */
+.history-item {
+  transition: all 0.15s ease;
+}
+
+.history-item:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.history-item.active {
+  background: rgba(201, 169, 110, 0.06);
+  border-left: 2px solid var(--gold);
+}
+
+/* =============================================
+   RESIZE HANDLE
+   ============================================= */
+.resize-handle {
+  width: 4px;
+  background: transparent;
+  cursor: col-resize;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.resize-handle:hover,
+.resize-handle.dragging {
+  background: rgba(201, 169, 110, 0.3);
+}
+
+/* =============================================
+   TOOLTIP
+   ============================================= */
+.tooltip {
+  position: relative;
+}
+
+.tooltip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink-400);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.tooltip:hover::after {
+  opacity: 1;
+}
+
+/* =============================================
+   FOCUS RING
+   ============================================= */
+:focus-visible {
+  outline: 2px solid rgba(201, 169, 110, 0.4);
+  outline-offset: 2px;
+}
+
+/* =============================================
+   SELECTION
+   ============================================= */
+::selection {
+  background: rgba(201, 169, 110, 0.15);
+  color: var(--text-primary);
+}

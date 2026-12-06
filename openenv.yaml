@@ -1,37 +1,17 @@
 name: sql-debug-env
-description: SQL debugging REPL environment
+description: SQL debugging environment for AI agents
+
 version: 1.0
 
-tasks:
-  - id: 0
-    name: easy
-  - id: 1
-    name: medium
-  - id: 2
-    name: hard
+actions:
+  - sql_query: string
 
-observation_space:
-  type: object
-  properties:
-    problem:
-      type: string
-    db_schema:
-      type: string
-    last_error:
-      type: string
-    query_result:
-      type: string
+observations:
+  - problem: string
+  - db_schema: string
+  - last_error: string
+  - query_result: string
 
-action_space:
-  type: object
-  properties:
-    sql_query:
-      type: string
-
-reward:
-  type: object
-  properties:
-    score:
-      type: number
-    feedback:
-      type: string
+rewards:
+  - score: float
+  - feedback: string
