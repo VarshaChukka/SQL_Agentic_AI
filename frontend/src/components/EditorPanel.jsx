@@ -1,409 +1,267 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import Editor from '@monaco-editor/react';
+import { Play, Zap, Bug, Eye, RotateCcw } from 'lucide-react';
+import { ACTIONS } from '../store/useAppState';
+import { runQuery, explainQuery, runAgent, analyzeQuery } from '../api/client';
 
-/* =============================================
-   SQL Syntax Highlighter
-   ============================================= */
-const SQL_KEYWORDS = [
-  "SELECT", "FROM", "WHERE", "JOIN", "LEFT", "RIGHT", "INNER", "OUTER", "FULL",
-  "CROSS", "ON", "AS", "AND", "OR", "NOT", "IN", "EXISTS", "HAVING", "GROUP",
-  "BY", "ORDER", "LIMIT", "OFFSET", "INSERT", "INTO", "UPDATE", "SET", "DELETE",
-  "CREATE", "DROP", "ALTER", "TABLE", "INDEX", "VIEW", "WITH", "UNION", "ALL",
-  "DISTINCT", "CASE", "WHEN", "THEN", "ELSE", "END", "NULL", "IS", "LIKE",
-  "BETWEEN", "ASC", "DESC", "USING", "VALUES", "RETURNING", "EXPLAIN", "ANALYZE",
-];
+const MODE_LABELS = {
+  query:     { label: 'Run Query', icon: Play },
+  debug:     { label: 'Debug',     icon: Bug  },
+  optimize:  { label: 'Optimize',  icon: Zap  },
+  explain:   { label: 'Explain',   icon: Eye  },
+  nl_to_sql: { label: 'Convert',   icon: Zap  },
+};
 
-const SQL_FUNCTIONS = [
-  "COUNT", "SUM", "AVG", "MIN", "MAX", "COALESCE", "NULLIF", "CAST", "CONVERT",
-  "DATE_TRUNC", "DATE_PART", "NOW", "CURRENT_TIMESTAMP", "EXTRACT", "TO_CHAR",
-  "CONCAT", "LOWER", "UPPER", "TRIM", "LENGTH", "SUBSTRING", "REPLACE",
-  "ROW_NUMBER", "RANK", "DENSE_RANK", "LEAD", "LAG", "FIRST_VALUE", "LAST_VALUE",
-  "OVER", "PARTITION", "INTERVAL", "ARRAY_AGG", "STRING_AGG", "JSONB_AGG",
-];
+/**
+ * Extract the final SQL from the agent's markdown report.
+ * Tries multiple patterns in order of reliability.
+ */
+function extractSqlFromReport(report = '') {
+  if (!report) return null;
 
-function highlightSQL(code) {
-  // Escape HTML first
-  const escaped = code
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  // 1. ```sql ... ``` block (most reliable — enforced by system prompt)
+  const fenced = report.match(/```sql\s*([\s\S]*?)```/i);
+  if (fenced?.[1]?.trim()) return fenced[1].trim();
 
-  // Split into tokens and apply highlighting
-  const lines = escaped.split("\n").map((line) => {
-    // Comments
-    let result = line.replace(/(--[^\n]*)/g, '<span class="sql-comment">$1</span>');
+  // 2. Plain ``` block that starts with SELECT
+  const plain = report.match(/```\s*(SELECT[\s\S]*?)```/i);
+  if (plain?.[1]?.trim()) return plain[1].trim();
 
-    // Strings (single-quoted)
-    result = result.replace(/('(?:[^']|'')*')/g, '<span class="sql-string">$1</span>');
+  // 3. "Final SQL" section followed by a SELECT statement
+  const finalSection = report.match(
+    /##.*?final sql[^#\n]*\n+([\s\S]*?)(?=\n##|\n---|\n\*\*|$)/i
+  );
+  if (finalSection) {
+    const candidate = finalSection[1]
+      .replace(/```sql|```/gi, '')
+      .trim();
+    if (candidate.toUpperCase().startsWith('SELECT')) return candidate;
+  }
 
-    // Keywords
-    const kwPattern = new RegExp(
-      `\\b(${SQL_KEYWORDS.join("|")})\\b`,
-      "gi"
-    );
-    result = result.replace(kwPattern, (match) =>
-      `<span class="sql-keyword">${match.toUpperCase()}</span>`
-    );
+  // 4. Any SELECT statement in the report
+  const inline = report.match(/(?:^|\n)(SELECT\s[\s\S]+?)(?:;|\n\n|$)/i);
+  if (inline?.[1]?.trim()) return inline[1].trim().replace(/;$/, '');
 
-    // Functions (before parenthesis)
-    const fnPattern = new RegExp(
-      `\\b(${SQL_FUNCTIONS.join("|")})(?=\\s*\\()`,
-      "gi"
-    );
-    result = result.replace(fnPattern, (match) =>
-      `<span class="sql-function">${match.toUpperCase()}</span>`
-    );
-
-    // Numbers
-    result = result.replace(
-      /\b(\d+\.?\d*)\b/g,
-      '<span class="sql-number">$1</span>'
-    );
-
-    // Operators
-    result = result.replace(
-      /(=|!=|<>|<=|>=|<|>|\*)/g,
-      '<span class="sql-operator">$1</span>'
-    );
-
-    return result;
-  });
-
-  return lines.join("\n");
+  return null;
 }
 
-/* =============================================
-   Line Numbers Component
-   ============================================= */
-const LineNumbers = ({ code, scrollTop }) => {
-  const lines = code.split("\n");
-  const ref = useRef(null);
+export default function EditorPanel({ state, dispatch, addHistory }) {
+  const { mode, sql, nlQuery, activeMode, queryStatus, agentStatus } = state;
+  const isLoading = queryStatus === 'loading' || agentStatus === 'loading';
 
-  useEffect(() => {
-    if (ref.current) {
-      ref.current.scrollTop = scrollTop;
+  const handleRun = async () => {
+    if (isLoading) return;
+
+    // ── Bug 7 fix: always clear old plan before running a new query ───────────
+    dispatch({ type: ACTIONS.SET_EXECUTION_PLAN, payload: null });
+
+    // ── Direct SQL Query mode ─────────────────────────────────────────────────
+    if (activeMode === 'query' && mode === 'sql') {
+      if (!sql.trim()) return;
+      dispatch({ type: ACTIONS.QUERY_START });
+      dispatch({ type: ACTIONS.AGENT_RESET });
+
+      try {
+        // Run query and EXPLAIN in parallel
+        const [result, planResult] = await Promise.allSettled([
+          runQuery(sql),
+          explainQuery(sql),
+        ]);
+
+        const queryResult = result.status === 'fulfilled'     ? result.value          : null;
+        const planData    = planResult.status === 'fulfilled' ? planResult.value?.plan : null;
+
+        if (queryResult) {
+          dispatch({ type: ACTIONS.QUERY_SUCCESS, payload: queryResult });
+        } else {
+          dispatch({
+            type: ACTIONS.QUERY_ERROR,
+            payload: result.reason?.response?.data?.detail || result.reason?.message || 'Query failed',
+          });
+        }
+
+        if (planData) {
+          dispatch({ type: ACTIONS.SET_EXECUTION_PLAN, payload: planData });
+        }
+
+        // Bug 3 fix: AI analysis for Query mode
+        if (queryResult) {
+          dispatch({ type: ACTIONS.AGENT_START });
+          try {
+            const { analysis } = await analyzeQuery(sql);
+            dispatch({
+              type: ACTIONS.AGENT_SUCCESS,
+              payload: { report: analysis, finalSql: sql, steps: [] },
+            });
+          } catch (_) {
+            // AI analysis is non-critical — don't fail the whole query
+            dispatch({ type: ACTIONS.AGENT_RESET });
+          }
+        }
+
+        addHistory({
+          mode: 'sql', activeMode: 'query', sql,
+          queryResult,
+          executionPlan: planData,
+          status: queryResult ? 'success' : 'error',
+        });
+
+      } catch (err) {
+        dispatch({ type: ACTIONS.QUERY_ERROR, payload: err.message });
+      }
+      return;
     }
-  }, [scrollTop]);
 
-  return (
-    <div
-      ref={ref}
-      className="overflow-hidden select-none"
-      style={{
-        width: "48px",
-        padding: "16px 0",
-        background: "rgba(0,0,0,0.2)",
-        borderRight: "1px solid rgba(255,255,255,0.04)",
-        fontFamily: "var(--font-mono)",
-        fontSize: "13px",
-        lineHeight: "1.7",
-        color: "var(--text-ghost)",
-        textAlign: "right",
-        paddingRight: "12px",
-        flexShrink: 0,
-      }}
-    >
-      {lines.map((_, i) => (
-        <div key={i} style={{ color: i === lines.length - 1 && lines[i] === "" ? "transparent" : undefined }}>
-          {i + 1}
-        </div>
-      ))}
-    </div>
-  );
-};
+    // ── Agent modes (debug / optimize / explain / nl_to_sql) ─────────────────
+    const agentMessage = mode === 'nl' ? nlQuery : `${activeMode} this SQL query`;
+    const agentSql     = mode === 'sql' ? sql : null;
+    if (!agentMessage.trim() && !agentSql) return;
 
-/* =============================================
-   Action Button
-   ============================================= */
-const ActionButton = ({ icon, label, onClick, variant = "ghost", disabled = false, loading = false }) => {
-  const variantStyles = {
-    ghost: "btn-ghost",
-    primary: "btn-primary",
-    sapphire: "btn-sapphire",
-  };
+    dispatch({ type: ACTIONS.AGENT_START });
+    dispatch({ type: ACTIONS.QUERY_START });
 
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled || loading}
-      className={`${variantStyles[variant]} flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium tooltip`}
-      data-tip={label}
-      style={{ opacity: disabled ? 0.4 : 1 }}
-    >
-      {loading ? (
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 14 14"
-          fill="none"
-          className="animate-spin"
-        >
-          <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.5" strokeDasharray="17.28" strokeDashoffset="8.64" />
-        </svg>
-      ) : (
-        icon
-      )}
-      <span className="hidden sm:inline">{label}</span>
-    </button>
-  );
-};
+    try {
+      const result = await runAgent(
+        agentMessage,
+        agentSql,
+        activeMode === 'query' ? 'auto' : activeMode,
+      );
 
-/* =============================================
-   Run Icon
-   ============================================= */
-const RunIcon = () => (
-  <svg width="12" height="13" viewBox="0 0 12 13" fill="none">
-    <path d="M2.5 2L10.5 6.5L2.5 11V2Z" fill="currentColor" />
-  </svg>
-);
+      dispatch({
+        type: ACTIONS.AGENT_SUCCESS,
+        payload: {
+          report:   result.report,
+          finalSql: result.final_sql,
+          steps:    result.steps || [],
+        },
+      });
 
-const DebugIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-    <path d="M5 2h4M7 2v3M3 5h8M4 5l-1.5 1.5M10 5l1.5 1.5M2.5 7H4M10 7h1.5M4 10l-1.5 1.5M10 10l1.5 1.5M4 12h6M7 9v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-    <rect x="4" y="5" width="6" height="7" rx="1" stroke="currentColor" strokeWidth="1.2" />
-  </svg>
-);
+      // Bug 5 fix: extract SQL and actually run it so Results + Plan populate
+      const extractedSql = result.final_sql || extractSqlFromReport(result.report);
+      let queryResult    = null;
+      let planData       = null;
 
-const OptimizeIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-    <path d="M7 1l1.5 3.5L12 5.5l-2.5 2.5.6 3.5L7 9.75 3.9 11.5l.6-3.5L2 5.5l3.5-1L7 1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-  </svg>
-);
+      if (extractedSql) {
+        // Put the generated/corrected SQL into the editor
+        dispatch({ type: ACTIONS.SET_SQL, payload: extractedSql });
 
-const FormatIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-    <path d="M2 3h10M2 7h6M2 11h8M10 9l2 2-2 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+        try {
+          const [queryRes, planRes] = await Promise.allSettled([
+            runQuery(extractedSql),
+            explainQuery(extractedSql),
+          ]);
 
-/* =============================================
-   Default Query
-   ============================================= */
-const DEFAULT_QUERY = `-- Analyze customer order patterns with revenue metrics
-SELECT
-  c.customer_id,
-  c.name,
-  c.segment,
-  COUNT(DISTINCT o.order_id)    AS total_orders,
-  SUM(oi.quantity * oi.price)   AS total_revenue,
-  AVG(oi.quantity * oi.price)   AS avg_order_value,
-  MAX(o.created_at)             AS last_order_date
-FROM customers c
-INNER JOIN orders o
-  ON c.customer_id = o.customer_id
-INNER JOIN order_items oi
-  ON o.order_id = oi.order_id
-WHERE
-  o.status != 'cancelled'
-  AND o.created_at >= DATE_TRUNC('year', NOW())
-GROUP BY
-  c.customer_id, c.name, c.segment
-HAVING
-  COUNT(DISTINCT o.order_id) > 5
-ORDER BY
-  total_revenue DESC
-LIMIT 100;`;
+          if (queryRes.status === 'fulfilled') {
+            queryResult = queryRes.value;
+            dispatch({ type: ACTIONS.QUERY_SUCCESS, payload: queryResult });
+          } else {
+            dispatch({ type: ACTIONS.QUERY_SUCCESS, payload: null });
+          }
 
-/* =============================================
-   EDITOR PANEL
-   ============================================= */
-const EditorPanel = ({ onRun, onDebug, onOptimize, isLoading, query, setQuery }) => {
-  const textareaRef = useRef(null);
-  const highlightRef = useRef(null);
-  const [scrollTop, setScrollTop] = useState(0);
-  const [cursorLine, setCursorLine] = useState(1);
+          if (planRes.status === 'fulfilled') {
+            planData = planRes.value?.plan ?? null;
+            dispatch({ type: ACTIONS.SET_EXECUTION_PLAN, payload: planData });
+          }
+        } catch (_) {
+          dispatch({ type: ACTIONS.QUERY_SUCCESS, payload: null });
+        }
+      } else {
+        dispatch({ type: ACTIONS.QUERY_SUCCESS, payload: null });
+      }
 
-  const syncScroll = useCallback(() => {
-    if (textareaRef.current && highlightRef.current) {
-      highlightRef.current.scrollTop = textareaRef.current.scrollTop;
-      highlightRef.current.scrollLeft = textareaRef.current.scrollLeft;
-      setScrollTop(textareaRef.current.scrollTop);
-    }
-  }, []);
+      addHistory({
+        mode,
+        activeMode,
+        sql:           extractedSql || agentSql || '',
+        nlQuery:       mode === 'nl' ? nlQuery : null,
+        agentReport:   result.report,
+        agentSteps:    result.steps || [],
+        agentFinalSql: extractedSql || result.final_sql,
+        queryResult,
+        executionPlan: planData,
+        status: 'success',
+      });
 
-  const handleChange = (e) => {
-    setQuery(e.target.value);
-  };
-
-  const handleKeyDown = (e) => {
-    // Tab → 2 spaces
-    if (e.key === "Tab") {
-      e.preventDefault();
-      const start = e.target.selectionStart;
-      const end = e.target.selectionEnd;
-      const newVal = query.substring(0, start) + "  " + query.substring(end);
-      setQuery(newVal);
-      requestAnimationFrame(() => {
-        textareaRef.current.selectionStart = start + 2;
-        textareaRef.current.selectionEnd = start + 2;
+    } catch (err) {
+      const msg = err.response?.data?.detail || err.message || 'Agent error';
+      dispatch({ type: ACTIONS.AGENT_ERROR, payload: msg });
+      dispatch({ type: ACTIONS.QUERY_ERROR, payload: msg });
+      addHistory({
+        mode, activeMode,
+        sql:     agentSql || '',
+        nlQuery: mode === 'nl' ? nlQuery : null,
+        status:  'error',
       });
     }
-    // Ctrl/Cmd + Enter → Run
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-      e.preventDefault();
-      onRun(query);
-    }
-    // Track cursor line
-    requestAnimationFrame(() => {
-      if (textareaRef.current) {
-        const pos = textareaRef.current.selectionStart;
-        const lines = query.substring(0, pos).split("\n");
-        setCursorLine(lines.length);
-      }
-    });
   };
 
-  // Format SQL (simple pretty-printer)
-  const formatSQL = () => {
-    const keywords = ["SELECT", "FROM", "WHERE", "JOIN", "LEFT JOIN", "RIGHT JOIN", "INNER JOIN",
-      "OUTER JOIN", "ON", "GROUP BY", "ORDER BY", "HAVING", "LIMIT", "OFFSET",
-      "UNION", "UNION ALL", "WITH", "INSERT INTO", "UPDATE", "SET", "VALUES"];
-    let formatted = query;
-    keywords.forEach((kw) => {
-      const re = new RegExp(`\\b${kw}\\b`, "gi");
-      formatted = formatted.replace(re, `\n${kw.toUpperCase()}`);
-    });
-    // Clean up extra blank lines
-    formatted = formatted.replace(/\n{3,}/g, "\n\n").trim();
-    setQuery(formatted);
+  const handleClear = () => {
+    dispatch({ type: ACTIONS.SET_SQL,      payload: '' });
+    dispatch({ type: ACTIONS.SET_NL_QUERY, payload: '' });
+    dispatch({ type: ACTIONS.CLEAR_RESULTS });
   };
+
+  const ActionIcon  = MODE_LABELS[activeMode]?.icon  || Play;
+  const actionLabel = MODE_LABELS[activeMode]?.label || 'Run';
 
   return (
-    <div
-      className="flex flex-col h-full"
-      style={{ background: "#0D0D13" }}
-    >
-      {/* Editor Toolbar */}
-      <div
-        className="flex items-center justify-between px-4 py-2"
-        style={{
-          borderBottom: "1px solid rgba(255,255,255,0.05)",
-          background: "#0A0A0F",
-          flexShrink: 0,
-        }}
-      >
-        {/* Left — File label */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <svg width="12" height="14" viewBox="0 0 12 14" fill="none">
-              <path d="M1 1.5A.5.5 0 011.5 1h6l3 3v9a.5.5 0 01-.5.5h-8A.5.5 0 011 13V1.5z" stroke="var(--text-muted)" strokeWidth="1" />
-              <path d="M7.5 1v3h3" stroke="var(--text-muted)" strokeWidth="1" />
-            </svg>
-            <span style={{ fontSize: "12px", color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
-              query.sql
-            </span>
-          </div>
-          <span
-            className="rounded-full px-2 py-0.5"
-            style={{
-              fontSize: "10px",
-              background: "rgba(76,175,125,0.1)",
-              border: "1px solid rgba(76,175,125,0.2)",
-              color: "#4CAF7D",
-            }}
-          >
-            SQL
-          </span>
-        </div>
-
-        {/* Right — Actions */}
+    <div className="flex flex-col h-full panel">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border flex-shrink-0">
+        <span className="text-xs text-gray-500 font-mono uppercase tracking-wider">
+          {mode === 'sql' ? 'SQL Editor' : 'Natural Language'}
+        </span>
         <div className="flex items-center gap-2">
-          <ActionButton
-            icon={<FormatIcon />}
-            label="Format"
-            onClick={formatSQL}
-            variant="ghost"
-          />
-          <ActionButton
-            icon={<DebugIcon />}
-            label="Debug"
-            onClick={() => onDebug(query)}
-            variant="ghost"
-            loading={isLoading === "debug"}
-          />
-          <ActionButton
-            icon={<OptimizeIcon />}
-            label="Optimize"
-            onClick={() => onOptimize(query)}
-            variant="ghost"
-            loading={isLoading === "optimize"}
-          />
-          <div style={{ width: "1px", height: "20px", background: "rgba(255,255,255,0.06)" }} />
-          <ActionButton
-            icon={<RunIcon />}
-            label="Run"
-            onClick={() => onRun(query)}
-            variant="primary"
-            loading={isLoading === "run"}
-          />
+          <button onClick={handleClear} className="btn-ghost" title="Clear">
+            <RotateCcw size={13} />
+            <span className="hidden sm:inline">Clear</span>
+          </button>
+          <button onClick={handleRun} disabled={isLoading} className="btn-primary">
+            {isLoading ? (
+              <>
+                <span className="flex gap-0.5">
+                  <span className="thinking-dot w-1 h-1 bg-black rounded-full" />
+                  <span className="thinking-dot w-1 h-1 bg-black rounded-full" />
+                  <span className="thinking-dot w-1 h-1 bg-black rounded-full" />
+                </span>
+                Running...
+              </>
+            ) : (
+              <><ActionIcon size={13} />{actionLabel}</>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Editor Body */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Line Numbers */}
-        <LineNumbers code={query} scrollTop={scrollTop} />
-
-        {/* Editor + Highlight area */}
-        <div className="editor-wrapper flex-1">
-          {/* Syntax Highlight Layer */}
-          <pre
-            ref={highlightRef}
-            className="editor-highlight"
-            aria-hidden="true"
-            dangerouslySetInnerHTML={{ __html: highlightSQL(query) + "\n" }}
+      <div className="flex-1 overflow-hidden">
+        {mode === 'sql' ? (
+          <Editor
+            height="100%"
+            defaultLanguage="sql"
+            value={sql}
+            onChange={(val) => dispatch({ type: ACTIONS.SET_SQL, payload: val || '' })}
+            theme="vs-dark"
+            options={{
+              fontSize: 13, fontFamily: "'JetBrains Mono', monospace",
+              minimap: { enabled: false }, lineNumbers: 'on',
+              scrollBeyondLastLine: false, wordWrap: 'on', padding: { top: 12 },
+              renderLineHighlight: 'line', cursorBlinking: 'smooth', smoothScrolling: true,
+            }}
           />
-
-          {/* Textarea input */}
-          <textarea
-            ref={textareaRef}
-            className="editor-textarea"
-            value={query}
-            onChange={handleChange}
-            onKeyDown={handleKeyDown}
-            onScroll={syncScroll}
-            spellCheck={false}
-            autoCorrect="off"
-            autoCapitalize="off"
-            autoComplete="off"
-            data-gramm="false"
-            placeholder="Enter your SQL query…"
-          />
-        </div>
-      </div>
-
-      {/* Status Bar */}
-      <div
-        className="flex items-center justify-between px-4"
-        style={{
-          height: "28px",
-          borderTop: "1px solid rgba(255,255,255,0.04)",
-          background: "#08080D",
-          flexShrink: 0,
-        }}
-      >
-        <div className="flex items-center gap-4">
-          <span style={{ fontSize: "11px", color: "var(--text-ghost)", fontFamily: "var(--font-mono)" }}>
-            Ln {cursorLine}, Col 1
-          </span>
-          <span style={{ fontSize: "11px", color: "var(--text-ghost)" }}>
-            {query.split("\n").length} lines
-          </span>
-          <span style={{ fontSize: "11px", color: "var(--text-ghost)" }}>
-            {query.length} chars
-          </span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span style={{ fontSize: "11px", color: "var(--text-ghost)" }}>
-            ⌘+Enter to run
-          </span>
-          <span style={{ fontSize: "11px", color: "var(--text-ghost)" }}>
-            UTF-8
-          </span>
-        </div>
+        ) : (
+          <div className="h-full p-4 flex flex-col gap-3">
+            <textarea
+              value={nlQuery}
+              onChange={(e) => dispatch({ type: ACTIONS.SET_NL_QUERY, payload: e.target.value })}
+              placeholder={`Ask anything about your database in plain English...\n\nExamples:\n• Show me all users who signed up in the last 7 days\n• Find the top 5 customers by total spending\n• Show completed orders from USA sorted by amount`}
+              className="flex-1 w-full bg-transparent text-gray-200 text-sm font-sans
+                         placeholder-gray-600 resize-none outline-none leading-relaxed"
+              onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey) handleRun(); }}
+            />
+            <p className="text-xs text-gray-600">
+              Press <kbd className="px-1 py-0.5 bg-surface rounded text-gray-400">Ctrl+Enter</kbd> to run
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
-};
-
-export { DEFAULT_QUERY };
-export default EditorPanel;
+}

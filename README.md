@@ -1,201 +1,210 @@
-<p align="center"><img src="assets/sql-agent.svg" alt="SQL Agentic AI — Debug. Analyze. Optimize." width="100%" /></p>
+# SQL AI Agent
 
-<p align="center">
-<img src="https://img.shields.io/badge/React-6457C8?style=for-the-badge&logo=react&logoColor=white" alt="React" />
-<img src="https://img.shields.io/badge/Node.js-536AC4?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
-<img src="https://img.shields.io/badge/FastAPI-5268BE?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
-<img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-<img src="https://img.shields.io/badge/LangGraph-7463C8?style=for-the-badge" alt="LangGraph" />
-<img src="https://img.shields.io/badge/LangChain-7255B5?style=for-the-badge" alt="LangChain" />
-<img src="https://img.shields.io/badge/Groq-9165C4?style=for-the-badge" alt="Groq" />
-</p>
-<p align="center"><a href="#overview">Overview</a> · <a href="#key-features">Features</a> · <a href="#system-architecture">Architecture</a> · <a href="#agent-workflow">Workflow</a> · <a href="#project-structure">Structure</a> · <a href="#getting-started">Setup</a></p>
+An agentic AI system for SQL query debugging, optimization, and execution plan analysis. Built with LangGraph, FastAPI, PostgreSQL, and React.
 
+---
 
-<a name="overview"></a>
+## What it does
 
-![Overview](assets/overview.svg)
+- **Natural Language → SQL** — type plain English, get a working SQL query
+- **Debug SQL** — agent finds errors and suggests fixes autonomously
+- **Optimize queries** — agent analyzes execution plans, detects seq scans, suggests indexes
+- **Explain SQL** — get plain English explanations of complex queries
+- **Execution Plan viewer** — visual tree of EXPLAIN ANALYZE output
+- **Query history** — all runs saved locally with status
 
-SQL queries can be syntactically valid yet inefficient. Identifying the cause requires understanding database schemas, execution plans, indexes and join strategies. This project combines database-aware tools with agentic AI to investigate SQL queries and generate actionable optimization suggestions.
+The agent is truly agentic — it autonomously calls tools (run query, check schema, analyze plan, check indexes) in a loop until it solves the problem. No manual steps between tool calls.
 
-LangGraph orchestrates autonomous Think → Act → Observe cycles, PostgreSQL schema introspection supplies live database context, and Groq through LangChain generates human-readable explanations and optimized query rewrites. The local project also contains a React dashboard and a Node.js backend alongside its Python services.
+---
 
-> **Repository status:** This README describes the newer local implementation reported by the developer. The public repository may still contain the earlier OpenEnv/SQLite evaluation version. The latest source code has not been reviewed for this documentation; architecture and UI descriptions are conceptual where indicated.
+## Tech Stack
 
+| Layer    | Technology                         |
+| -------- | ---------------------------------- |
+| Frontend | React + Vite + Tailwind CSS        |
+| Editor   | Monaco Editor                      |
+| Backend  | Python + FastAPI                   |
+| AI Agent | LangGraph + LangChain              |
+| LLM      | Groq API (Llama 3 70b) — free tier |
+| Database | PostgreSQL + asyncpg               |
 
+---
 
-<a name="key-features"></a>
+## Project Structure
 
-![Key features](assets/features.svg)
-
-| Capability | Description |
-| --- | --- |
-| Autonomous agent orchestration | LangGraph coordinates reasoning, tool actions and observations. |
-| Multi-tool SQL debugging | Investigates query issues using database-aware analysis. |
-| Live schema introspection | Reads PostgreSQL table structures before generating SQL. |
-| Performance analysis | Investigates sequential scans, missing indexes and inefficient joins. |
-| Intelligent query rewriting | Uses Groq via LangChain to generate optimized SQL alternatives. |
-| Explainable recommendations | Produces human-readable explanations of identified issues and suggested changes. |
-| Dashboard | Local frontend includes modules for editing queries, assistant interaction, execution plans, history and output tables. |
-
-
-
-<a name="technology-stack"></a>
-
-![Technology stack](assets/stack.svg)
-
-
-
-<a name="system-architecture"></a>
-
-![System architecture](assets/architecture.svg)
-
-Conceptual component view based on the resume and folder structure. Exact service connections are unverified.
-
-<a name="agent-workflow"></a>
-
-![Agent workflow](assets/workflow.svg)
-
-1. Receive a SQL query for investigation.
-2. Reason about the query and select relevant analysis tools.
-3. Inspect database schema and investigate performance bottlenecks.
-4. Observe tool results and repeat analysis when necessary.
-5. Generate an optimized query and explain the proposed changes.
-
-
-
-<a name="application-interface"></a>
-
-![Application interface](assets/interface.svg)
-
-Interface areas are inferred from filenames; actual behavior is unverified.
-
-<a name="sql-optimization-example"></a>
-
-![SQL optimization example](assets/example.svg)
-
-Illustrative PostgreSQL example, not a recorded application result:
-
-```sql
-EXPLAIN SELECT * FROM orders WHERE customer_id = 42;
 ```
-
-A sequential scan on a large table may suggest investigating an index on `customer_id`. If the workload, selectivity and existing indexes justify it, a candidate is:
-
-```sql
-CREATE INDEX idx_orders_customer_id ON orders(customer_id);
-```
-
-A narrower projection can also reduce unnecessary data retrieval when only specific fields are needed:
-
-```sql
-SELECT order_id, customer_id FROM orders WHERE customer_id = 42;
-```
-
-The projection changes the output columns and is appropriate only when those columns satisfy the caller's requirements. An index is not always beneficial: validate execution plans and workload costs before applying schema changes. No measured speedup is claimed.
-
-
-
-<a name="project-structure"></a>
-
-![Project structure](assets/structure.svg)
-
-Local folder structure (selected files; generated dependencies and caches omitted):
-
-```text
-SQL_Agentic_AI/
-├── app/
-│   ├── agent.py
-│   ├── env.py
-│   ├── grader.py
-│   ├── main.py
-│   ├── memory.py
-│   ├── models.py
-│   ├── planner.py
-│   └── tasks.py
+sql-ai-agent/
 ├── backend/
-│   ├── server.js
-│   ├── package.json
-│   └── package-lock.json
-├── baseline/
-│   └── run_agent.py
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── AssistantPanel.jsx
-│   │   │   ├── EditorPanel.jsx
-│   │   │   ├── ExecutionPlan.jsx
-│   │   │   ├── HistorySidebar.jsx
-│   │   │   ├── Navbar.jsx
-│   │   │   └── OutputTable.jsx
-│   │   ├── pages/
-│   │   │   └── Dashboard.jsx
-│   │   ├── api.js
-│   │   ├── App.js
-│   │   ├── App.css
-│   │   ├── App.test.js
-│   │   ├── index.js
-│   │   └── index.css
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── postcss.config.js
-│   └── tailwind.config.js
-├── server/
-│   └── app.py
-├── Dockerfile
-├── inference.py
-├── openenv.yaml
-├── pyproject.toml
-├── requirements.txt
-├── test_all.py
-├── uv.lock
-└── README.md
+│   ├── agent/
+│   │   ├── graph.py      ← LangGraph agent loop
+│   │   ├── nodes.py      ← agent thinking node
+│   │   ├── tools.py      ← tools agent calls autonomously
+│   │   └── state.py      ← agent working memory
+│   ├── routes/
+│   │   ├── agent.py      ← POST /api/agent/run
+│   │   └── query.py      ← POST /api/query/run, /explain, GET /schema
+│   ├── services/
+│   │   ├── db.py         ← PostgreSQL pool + query execution
+│   │   └── schema.py     ← table/column introspection
+│   ├── middleware/
+│   │   └── safety.py     ← blocks DROP/DELETE/TRUNCATE
+│   ├── main.py           ← FastAPI app entry point
+│   ├── config.py         ← settings from .env
+│   ├── setup_db.sql      ← sample database setup
+│   └── requirements.txt
+└── frontend/
+    └── src/
+        ├── components/
+        │   ├── TopBar.jsx
+        │   ├── Sidebar.jsx
+        │   ├── EditorPanel.jsx
+        │   ├── AIPanel.jsx
+        │   └── BottomPanel.jsx
+        ├── store/
+        │   └── useAppState.js
+        └── api/
+            └── client.js
 ```
 
+---
 
+## Setup Instructions
 
-<a name="getting-started"></a>
+### Prerequisites
 
-![Getting started](assets/setup.svg)
+- Python 3.11+
+- Node.js 18+
+- PostgreSQL 14+
+- Groq API key (free at console.groq.com)
 
-Use the updated local source or synchronize the repository before following this setup guidance. Exact runtime versions, service ports, startup scripts and environment variable names must be checked against the updated code.
+---
 
-Prerequisites: Python, Node.js/npm, a PostgreSQL instance and Groq API credentials.
-
-From the project root, create a Python virtual environment and install dependencies if `requirements.txt` is current:
-
-```bash
-python -m venv venv
-```
-
-Windows CMD: `venv\Scripts\activate`  
-macOS/Linux: `source venv/bin/activate`
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-Install JavaScript dependencies:
+### 1. Clone and setup backend
 
 ```bash
 cd backend
-npm ci
-cd ../frontend
-npm ci
+python -m venv venv
+
+# Mac/Linux
+source venv/bin/activate
+
+# Windows
+venv\Scripts\activate
+
+pip install -r requirements.txt
 ```
 
-Inspect each `package.json` using `npm run` to identify the supported startup scripts. Check `app/main.py` and `server/app.py` for the correct Python entry point. Configure the database connection and Groq credentials using the environment variable names defined by the application. Keep secrets out of version control.
+---
 
+### 2. Configure environment
 
+```bash
+cp .env.example .env
+```
 
-<a name="validation-and-limitations"></a>
+Edit `.env`:
 
-![Validation and limitations](assets/validation.svg)
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=sql_ai_agent
+DB_USER=postgres
+DB_PASSWORD=your_password
 
-The local structure contains `test_all.py`, `baseline/run_agent.py` and `frontend/src/App.test.js`. Their current coverage and results have not been verified. Recommended validation includes SQL correctness, equivalence of rewrites, execution-plan comparison, invalid-query handling and end-to-end UI integration. Use a least-privilege database account and review generated SQL before executing it against production data.
+GROQ_API_KEY=gsk_xxxxxxxxxxxx
+
+AGENT_MAX_ITERATIONS=10
+QUERY_TIMEOUT_SECONDS=15
+MAX_RESULT_ROWS=500
+ALLOW_DESTRUCTIVE_QUERIES=false
+
+FRONTEND_URL=http://localhost:5173
+```
 
 ---
-<p align="center"><b>SQL Agentic AI</b> · Database-aware reasoning and intelligent query optimization</p>
-<p align="center"><a href="https://github.com/VarshaChukka">GitHub profile</a></p>
 
+### 3. Create database and load sample data
+
+```bash
+psql -U postgres -c "CREATE DATABASE sql_ai_agent;"
+psql -U postgres -d sql_ai_agent -f setup_db.sql
+```
+
+---
+
+### 4. Start backend
+
+```bash
+uvicorn main:app --reload --port 8000
+```
+
+You should see:
+
+```
+✓ PostgreSQL connected
+✓ Server ready on http://localhost:8000
+```
+
+---
+
+### 5. Setup and start frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**
+
+---
+
+## Usage
+
+### SQL Mode
+
+1. Type a SQL query in the editor
+2. Select mode: Query / Debug / Optimize / Explain
+3. Click the action button
+4. See results in the bottom panel and AI report on the right
+
+### Natural Language Mode
+
+1. Toggle to **Natural Language** (top right)
+2. Type a question in plain English
+3. Click **Convert** or **Run Query**
+4. Agent reads your schema, writes the SQL, and executes it
+
+---
+
+## Agent Tools
+
+The agent autonomously calls these tools:
+
+| Tool                  | Purpose                           |
+| --------------------- | --------------------------------- |
+| `get_schema`          | Read table/column structure       |
+| `check_query_safety`  | Block dangerous queries           |
+| `run_query`           | Execute SQL and get results       |
+| `run_explain_analyze` | Get EXPLAIN ANALYZE output        |
+| `get_indexes`         | Check existing indexes on a table |
+
+---
+
+## API Endpoints
+
+| Method | Path                 | Description          |
+| ------ | -------------------- | -------------------- |
+| POST   | `/api/agent/run`     | Run agentic analysis |
+| POST   | `/api/query/run`     | Execute SQL directly |
+| POST   | `/api/query/explain` | Get execution plan   |
+| GET    | `/api/query/schema`  | Get database schema  |
+| GET    | `/health`            | Health check         |
+
+---
+
+## Notes
+
+- Groq free tier: 100,000 tokens/day — enough for ~50 agent runs
+- To use Anthropic Claude instead: install `langchain-anthropic`, change `ChatGroq` to `ChatAnthropic` in `agent/nodes.py`
+- Destructive queries (DROP, DELETE) are blocked by default — set `ALLOW_DESTRUCTIVE_QUERIES=true` in `.env` to allow
