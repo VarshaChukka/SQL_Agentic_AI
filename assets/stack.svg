@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="410" viewBox="0 0 1200 410">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f9faff"/><stop offset="1" stop-color="#e7dfff"/></linearGradient></defs>
+<rect x="1" y="1" width="1198" height="408" rx="26" fill="url(#bg)" stroke="#d9d9f1"/>
+<text x="40" y="54" font-family="Inter,Arial,sans-serif" font-size="27" font-weight="800" fill="#29264f">Technology stack</text>
+<text x="40" y="82" font-family="Inter,Arial,sans-serif" font-size="14" fill="#625e88">A full-stack SQL workbench with an agentic AI layer</text>
+<path d="M40 101 H1160" stroke="#b9a9ec" stroke-width="2"/>
+
+            <rect x="60" y="140" width="510" height="100" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="78" y="169" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">Frontend</text>
+            <text x="78" y="195" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">React 19 · Vite 8 · Tailwind CSS · Monaco Editor</text>
+            <rect x="630" y="140" width="510" height="100" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="648" y="169" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">Backend</text>
+            <text x="648" y="195" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Python · FastAPI · Uvicorn · Pydantic Settings</text>
+            <rect x="60" y="270" width="510" height="100" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="78" y="299" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">Agent and model</text>
+            <text x="78" y="325" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">LangGraph · LangChain · Groq Llama 3.3 70B</text>
+            <rect x="630" y="270" width="510" height="100" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="648" y="299" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">Database and access</text>
+            <text x="648" y="325" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">PostgreSQL · asyncpg · Axios API client</text>
+</svg>

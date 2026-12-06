@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f9faff"/><stop offset="1" stop-color="#e7dfff"/></linearGradient></defs>
+<rect x="1" y="1" width="1198" height="428" rx="26" fill="url(#bg)" stroke="#d9d9f1"/>
+<text x="40" y="54" font-family="Inter,Arial,sans-serif" font-size="27" font-weight="800" fill="#29264f">System architecture</text>
+<text x="40" y="82" font-family="Inter,Arial,sans-serif" font-size="14" fill="#625e88">Current application components and request flow</text>
+<path d="M40 101 H1160" stroke="#b9a9ec" stroke-width="2"/>
+
+            <rect x="60" y="145" width="300" height="92" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="78" y="174" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">React + Vite frontend</text>
+            <text x="78" y="200" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Editor · AI report · Chat · Results</text>
+            <rect x="450" y="145" width="300" height="92" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="468" y="174" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">FastAPI backend</text>
+            <text x="468" y="200" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Query · Agent · Chat routes</text>
+            <rect x="840" y="145" width="300" height="92" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="858" y="174" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">PostgreSQL</text>
+            <text x="858" y="200" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Query execution · EXPLAIN ANALYZE</text><path d="M360 190 L450 190" stroke="#8c72d6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M442 182 L450 190 L442 198" stroke="#8c72d6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M750 190 L840 190" stroke="#8c72d6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M832 182 L840 190 L832 198" stroke="#8c72d6" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <rect x="250" y="300" width="300" height="88" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="268" y="329" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">LangGraph agent</text>
+            <text x="268" y="355" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Reasoning loop and tool selection</text>
+            <rect x="650" y="300" width="300" height="88" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="668" y="329" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">Groq Llama model</text>
+            <text x="668" y="355" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Agent reasoning and chat responses</text><path d="M600 237 L400 300" stroke="#8c72d6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M392 292 L400 300 L392 308" stroke="#8c72d6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M550 344 L650 344" stroke="#8c72d6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M642 336 L650 344 L642 352" stroke="#8c72d6" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>
