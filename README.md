@@ -197,7 +197,9 @@ SQL_Agentic_AI/
 
 ## Getting started
 
-<p align="center"><img src="assets/setup.svg" alt="Getting started" width="100%" /></p>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/VarshaChukka/SQL_Agentic_AI/main/assets/setup.svg" alt="Getting started" width="100%" />
+</p>
 
 ### Prerequisites
 
