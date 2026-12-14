@@ -3,13 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SQL AI Agent</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Merriweather:wght@400;700&display=swap"
-      rel="stylesheet"
-    />
+    <script>
+      (function () {
+        var theme;
+        try { theme=sessionStorage.getItem('workspace-appearance') || localStorage.getItem('sqlagent-public-theme'); } catch {}
+        var light=theme==='light' || (theme!=='dark' && matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.dataset.theme=light?'light':'dark';
+        document.documentElement.style.colorScheme=light?'light':'dark';
+      })();
+    </script>
+    <style>html{background:#282520}html[data-theme=light]{background:#f8f5ef}</style>
+    <title>SQL Atelier</title>
   </head>
   <body>
     <div id="root"></div>

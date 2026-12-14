@@ -29,6 +29,7 @@ def build_agent_graph():
         should_continue,
         {
             "tools": "tools",
+            "retry": "agent",
             "end": END,
         },
     )

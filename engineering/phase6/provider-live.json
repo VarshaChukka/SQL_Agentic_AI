@@ -1,0 +1,105 @@
+[
+  {
+    "id": "syntax-debug",
+    "mode": "debug",
+    "passed": true,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": true,
+    "elapsed_ms": 1822.36
+  },
+  {
+    "id": "group-debug",
+    "mode": "debug",
+    "passed": true,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [
+      "get_schema",
+      "run_query"
+    ],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": true,
+    "elapsed_ms": 4726.97
+  },
+  {
+    "id": "integer-index-filter",
+    "mode": "optimize",
+    "passed": true,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [
+      "get_schema",
+      "get_indexes",
+      "run_explain_analyze"
+    ],
+    "schema_error": false,
+    "verified_rewrite": true,
+    "valid_final_select": true,
+    "elapsed_ms": 5087.66
+  },
+  {
+    "id": "nl-aggregate",
+    "mode": "nl_to_sql",
+    "passed": true,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [
+      "get_schema",
+      "run_query"
+    ],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": true,
+    "elapsed_ms": 15063.81
+  },
+  {
+    "id": "auto-window",
+    "mode": "auto",
+    "passed": true,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [
+      "get_schema"
+    ],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": true,
+    "elapsed_ms": 10659.72
+  },
+  {
+    "id": "ambiguous-ranking",
+    "mode": "nl_to_sql",
+    "passed": true,
+    "http_status": 200,
+    "status": "clarification_required",
+    "executed": false,
+    "model_tools": [],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": false,
+    "elapsed_ms": 7421.76
+  },
+  {
+    "id": "explain-cte",
+    "mode": "explain",
+    "passed": true,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": true,
+    "elapsed_ms": 6312.91
+  }
+]

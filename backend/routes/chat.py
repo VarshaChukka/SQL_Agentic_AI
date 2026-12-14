@@ -1,7 +1,9 @@
+from services.privacy import safe_text
+from preferences import presentation
 import re
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
-from typing import List, Optional
+from pydantic import BaseModel, Field
+from typing import List, Optional, Literal
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 from config import get_settings
 
@@ -10,10 +12,12 @@ settings = get_settings()
 
 from langchain_groq import ChatGroq
 chat_llm = ChatGroq(
-    model="llama-3.3-70b-versatile",
+    model="openai/gpt-oss-120b",
     api_key=settings.groq_api_key,
     temperature=0.3,
     max_tokens=2048,
+    max_retries=1,
+    timeout=settings.agent_timeout_seconds,
 )
 
 SYSTEM_PROMPT = """You are a helpful SQL and database expert assistant embedded in a SQL IDE.
@@ -23,26 +27,25 @@ Always use ```sql blocks for SQL. Remember conversation history and refer back n
 
 
 class ChatMessage(BaseModel):
-    role: str
-    content: str
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=16000)
 
 class ChatRequest(BaseModel):
     message: str
-    history: List[ChatMessage] = []
+    history: List[ChatMessage] = Field(default_factory=list, max_length=400)
     context_sql: Optional[str] = None
 
 
-@router.post("/send")
 async def send_message(request: ChatRequest):
-    messages = [SystemMessage(content=SYSTEM_PROMPT)]
+    messages = [SystemMessage(content=SYSTEM_PROMPT+"\n"+presentation.get())]
     if request.context_sql and request.context_sql.strip():
-        messages.append(SystemMessage(
-            content=f"Current SQL in editor:\n```sql\n{request.context_sql}\n```"
+        messages.append(HumanMessage(
+            content=f"Current SQL in editor:\n```sql\n{safe_text(request.context_sql)[0]}\n```"
         ))
     for msg in request.history[-12:]:
-        messages.append(HumanMessage(content=msg.content) if msg.role == 'user'
-                        else AIMessage(content=msg.content))
-    messages.append(HumanMessage(content=request.message))
+        messages.append(HumanMessage(content=safe_text(msg.content)[0]) if msg.role == 'user'
+                        else AIMessage(content=safe_text(msg.content)[0]))
+    messages.append(HumanMessage(content=safe_text(request.message)[0]))
 
     try:
         response = await chat_llm.ainvoke(messages)
@@ -52,4 +55,4 @@ async def send_message(request: ChatRequest):
         if "429" in raw or "rate_limit" in raw.lower():
             m = re.search(r'try again in ([0-9]+m[0-9.]+s|[0-9]+\.[0-9]+s)', raw, re.I)
             raise HTTPException(429, detail=f"Rate limit. Try again in {m.group(1) if m else 'a few minutes'}.")
-        raise HTTPException(500, detail=raw)
+        raise HTTPException(500, detail="Chat provider unavailable.")

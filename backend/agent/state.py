@@ -15,6 +15,7 @@ class AgentState(TypedDict):
 
     # The original SQL the user provided (if any)
     original_sql: Optional[str]
+    mode: str
 
     # The current SQL being worked on (may be rewritten by agent)
     current_sql: Optional[str]
@@ -36,3 +37,7 @@ class AgentState(TypedDict):
 
     # How many tool-calling iterations the agent has done
     iteration_count: int
+    tool_call_count: int
+    repair_attempts: int
+    # Current termination status of the agent
+    status: str

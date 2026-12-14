@@ -1,0 +1,25 @@
+# Supply these privately via application settings. This file is a template only.
+DB_HOST=<postgres-host>
+DB_PORT=5432
+DB_NAME=<workspace-database>
+DB_USER=<restricted-workspace-reader>
+DB_PASSWORD=<workspace-role-secret>
+AUTH_DB_DSN=postgresql://<account-role>:<percent-encoded-password>@<postgres-host>:5432/<private-account-database>
+AUTH_PEPPER=<independently-generated-random-secret-at-least-32-bytes>
+FRONTEND_URL=https://<exact-browser-origin>
+AUTH_SECURE_COOKIES=true
+
+# SMTP over implicit TLS, using an approved sender.
+SMTP_HOST=<smtp-host>
+SMTP_PORT=465
+SMTP_FROM=<verified-sender-email>
+SMTP_USER=<smtp-user>
+SMTP_PASSWORD=<smtp-secret>
+
+# Twilio Programmable Messaging.
+TWILIO_ACCOUNT_SID=<account-sid>
+TWILIO_AUTH_TOKEN=<messaging-secret>
+TWILIO_FROM=<sms-enabled-sender-in-E164-format>
+
+# Google Identity Services Web application client with authorized JavaScript origin.
+GOOGLE_CLIENT_ID=<web-client-id>.apps.googleusercontent.com

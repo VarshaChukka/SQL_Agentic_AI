@@ -4,16 +4,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg:      "#0B0F14",
-        card:    "#111827",
-        border:  "#1F2937",
-        accent:  "#F59E0B",
-        surface: "#1A2233",
+        bg:      "rgb(var(--bg) / <alpha-value>)",
+        card:    "rgb(var(--card) / <alpha-value>)",
+        border:  "rgb(var(--border) / <alpha-value>)",
+        accent:  "rgb(var(--accent) / <alpha-value>)",
+        surface: "rgb(var(--surface) / <alpha-value>)",
       },
       fontFamily: {
-        serif: ["Merriweather", "serif"],
-        sans:  ["Inter", "sans-serif"],
-        mono:  ["JetBrains Mono", "monospace"],
+        serif: ["Georgia", "serif"],
+        sans:  ["Segoe UI", "system-ui", "sans-serif"],
+        mono:  ["Consolas", "monospace"],
       },
     },
   },

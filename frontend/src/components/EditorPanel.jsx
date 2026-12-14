@@ -1,197 +1,74 @@
-import Editor from '@monaco-editor/react';
+import {CopyButton} from './AIPanel';
+import {AlignLeft} from 'lucide-react';
+import Phrase from './Phrase';
+import {usePreferences} from '../store/preferences';
+import VoiceInput from './VoiceInput';
+import { lazy, Suspense,useRef,useState } from 'react';
 import { Play, Zap, Bug, Eye, RotateCcw } from 'lucide-react';
 import { ACTIONS } from '../store/useAppState';
-import { runQuery, explainQuery, runAgent, analyzeQuery } from '../api/client';
+import { runQuery, runAgent, errorMessage } from '../api/client';
+
+const Editor = lazy(() => import('./SqlEditor'));
 
 const MODE_LABELS = {
   query:     { label: 'Run Query', icon: Play },
+  auto:      { label: 'Auto', icon: Play },
   debug:     { label: 'Debug',     icon: Bug  },
   optimize:  { label: 'Optimize',  icon: Zap  },
   explain:   { label: 'Explain',   icon: Eye  },
   nl_to_sql: { label: 'Convert',   icon: Zap  },
 };
 
-/**
- * Extract the final SQL from the agent's markdown report.
- * Tries multiple patterns in order of reliability.
- */
-function extractSqlFromReport(report = '') {
-  if (!report) return null;
-
-  // 1. ```sql ... ``` block (most reliable — enforced by system prompt)
-  const fenced = report.match(/```sql\s*([\s\S]*?)```/i);
-  if (fenced?.[1]?.trim()) return fenced[1].trim();
-
-  // 2. Plain ``` block that starts with SELECT
-  const plain = report.match(/```\s*(SELECT[\s\S]*?)```/i);
-  if (plain?.[1]?.trim()) return plain[1].trim();
-
-  // 3. "Final SQL" section followed by a SELECT statement
-  const finalSection = report.match(
-    /##.*?final sql[^#\n]*\n+([\s\S]*?)(?=\n##|\n---|\n\*\*|$)/i
-  );
-  if (finalSection) {
-    const candidate = finalSection[1]
-      .replace(/```sql|```/gi, '')
-      .trim();
-    if (candidate.toUpperCase().startsWith('SELECT')) return candidate;
-  }
-
-  // 4. Any SELECT statement in the report
-  const inline = report.match(/(?:^|\n)(SELECT\s[\s\S]+?)(?:;|\n\n|$)/i);
-  if (inline?.[1]?.trim()) return inline[1].trim().replace(/;$/, '');
-
-  return null;
-}
-
-export default function EditorPanel({ state, dispatch, addHistory }) {
+export default function EditorPanel({ state, dispatch }) {
+  const {light,t,values}=usePreferences();
+  const editorRef=useRef(null);
+  const submitting=useRef(false);
+  const [formatError,setFormatError]=useState('');
   const { mode, sql, nlQuery, activeMode, queryStatus, agentStatus } = state;
   const isLoading = queryStatus === 'loading' || agentStatus === 'loading';
+  const input = mode === 'nl' ? nlQuery : sql;
 
   const handleRun = async () => {
-    if (isLoading) return;
-
-    // ── Bug 7 fix: always clear old plan before running a new query ───────────
-    dispatch({ type: ACTIONS.SET_EXECUTION_PLAN, payload: null });
-
-    // ── Direct SQL Query mode ─────────────────────────────────────────────────
-    if (activeMode === 'query' && mode === 'sql') {
-      if (!sql.trim()) return;
-      dispatch({ type: ACTIONS.QUERY_START });
-      dispatch({ type: ACTIONS.AGENT_RESET });
-
-      try {
-        // Run query and EXPLAIN in parallel
-        const [result, planResult] = await Promise.allSettled([
-          runQuery(sql),
-          explainQuery(sql),
-        ]);
-
-        const queryResult = result.status === 'fulfilled'     ? result.value          : null;
-        const planData    = planResult.status === 'fulfilled' ? planResult.value?.plan : null;
-
-        if (queryResult) {
-          dispatch({ type: ACTIONS.QUERY_SUCCESS, payload: queryResult });
-        } else {
-          dispatch({
-            type: ACTIONS.QUERY_ERROR,
-            payload: result.reason?.response?.data?.detail || result.reason?.message || 'Query failed',
-          });
-        }
-
-        if (planData) {
-          dispatch({ type: ACTIONS.SET_EXECUTION_PLAN, payload: planData });
-        }
-
-        // Bug 3 fix: AI analysis for Query mode
-        if (queryResult) {
-          dispatch({ type: ACTIONS.AGENT_START });
-          try {
-            const { analysis } = await analyzeQuery(sql);
-            dispatch({
-              type: ACTIONS.AGENT_SUCCESS,
-              payload: { report: analysis, finalSql: sql, steps: [] },
-            });
-          } catch (_) {
-            // AI analysis is non-critical — don't fail the whole query
-            dispatch({ type: ACTIONS.AGENT_RESET });
-          }
-        }
-
-        addHistory({
-          mode: 'sql', activeMode: 'query', sql,
-          queryResult,
-          executionPlan: planData,
-          status: queryResult ? 'success' : 'error',
-        });
-
-      } catch (err) {
-        dispatch({ type: ACTIONS.QUERY_ERROR, payload: err.message });
-      }
-      return;
-    }
-
-    // ── Agent modes (debug / optimize / explain / nl_to_sql) ─────────────────
-    const agentMessage = mode === 'nl' ? nlQuery : `${activeMode} this SQL query`;
-    const agentSql     = mode === 'sql' ? sql : null;
-    if (!agentMessage.trim() && !agentSql) return;
-
-    dispatch({ type: ACTIONS.AGENT_START });
-    dispatch({ type: ACTIONS.QUERY_START });
-
+    if (submitting.current || isLoading || !input.trim()) return;
+    submitting.current=true;
+    const id = crypto.randomUUID();
+    const snapshot = { mode, activeMode, sql, nlQuery, queryStatus: 'success',
+      queryResult: null, queryError: null, executionPlan: null, planError: null,
+      agentStatus: 'idle', agentReport: null, agentSteps: [], agentFinalSql: null, agentError: null };
+    dispatch({ type: ACTIONS.START, id });
     try {
-      const result = await runAgent(
-        agentMessage,
-        agentSql,
-        activeMode === 'query' ? 'auto' : activeMode,
-      );
-
-      dispatch({
-        type: ACTIONS.AGENT_SUCCESS,
-        payload: {
-          report:   result.report,
-          finalSql: result.final_sql,
-          steps:    result.steps || [],
-        },
-      });
-
-      // Bug 5 fix: extract SQL and actually run it so Results + Plan populate
-      const extractedSql = result.final_sql || extractSqlFromReport(result.report);
-      let queryResult    = null;
-      let planData       = null;
-
-      if (extractedSql) {
-        // Put the generated/corrected SQL into the editor
-        dispatch({ type: ACTIONS.SET_SQL, payload: extractedSql });
-
-        try {
-          const [queryRes, planRes] = await Promise.allSettled([
-            runQuery(extractedSql),
-            explainQuery(extractedSql),
-          ]);
-
-          if (queryRes.status === 'fulfilled') {
-            queryResult = queryRes.value;
-            dispatch({ type: ACTIONS.QUERY_SUCCESS, payload: queryResult });
-          } else {
-            dispatch({ type: ACTIONS.QUERY_SUCCESS, payload: null });
-          }
-
-          if (planRes.status === 'fulfilled') {
-            planData = planRes.value?.plan ?? null;
-            dispatch({ type: ACTIONS.SET_EXECUTION_PLAN, payload: planData });
-          }
-        } catch (_) {
-          dispatch({ type: ACTIONS.QUERY_SUCCESS, payload: null });
-        }
+      if (activeMode === 'query') {
+        const {analysis, plan, analysis_error, plan_error, ...result} = await runQuery(sql, id);
+        Object.assign(snapshot, { originalSql:sql, queryResult: result, executionPlan: plan, agentReport: analysis,
+          agentFinalSql: sql, agentStatus: analysis_error ? 'error' : 'success',
+          agentError: analysis_error, planError: plan_error });
       } else {
-        dispatch({ type: ACTIONS.QUERY_SUCCESS, payload: null });
+        const result = await runAgent(mode === 'nl' ? nlQuery : activeMode, mode === 'sql' ? sql : null, activeMode,id);
+        snapshot.agentSteps = result.steps || [];
+        snapshot.agentReport = result.report;
+        if (result.status === 'clarification_required') {
+          Object.assign(snapshot, {queryStatus:'idle',agentStatus:'success',
+            agentTermination:result.status,originalInput:input});
+        } else if (result.status !== 'completed' || !result.final_sql || !result.query_result) {
+          throw new Error(result.report || 'Final SQL verification failed.');
+        } else {
+          Object.assign(snapshot, {originalSql:mode==='sql'?sql:null,originalInput:input,
+            sql:result.final_sql,agentFinalSql:result.final_sql,queryResult:result.query_result,
+            agentStatus:'success',executionPlan:result.execution_plan,planError:result.plan_error || null});
+        }
       }
-
-      addHistory({
-        mode,
-        activeMode,
-        sql:           extractedSql || agentSql || '',
-        nlQuery:       mode === 'nl' ? nlQuery : null,
-        agentReport:   result.report,
-        agentSteps:    result.steps || [],
-        agentFinalSql: extractedSql || result.final_sql,
-        queryResult,
-        executionPlan: planData,
-        status: 'success',
-      });
-
-    } catch (err) {
-      const msg = err.response?.data?.detail || err.message || 'Agent error';
-      dispatch({ type: ACTIONS.AGENT_ERROR, payload: msg });
-      dispatch({ type: ACTIONS.QUERY_ERROR, payload: msg });
-      addHistory({
-        mode, activeMode,
-        sql:     agentSql || '',
-        nlQuery: mode === 'nl' ? nlQuery : null,
-        status:  'error',
-      });
+    } catch (error) {
+      snapshot.queryStatus = 'error';
+      snapshot.queryError = errorMessage(error);
+      if (activeMode !== 'query') {
+        snapshot.agentStatus = 'error';
+        snapshot.agentError = snapshot.queryError;
+      }
     }
+    submitting.current=false;
+    snapshot.status = snapshot.queryError || snapshot.agentError || snapshot.planError ? 'error' : 'success';
+    window.dispatchEvent(new Event('history-changed'));
+    dispatch({ type: ACTIONS.FINISH, id, payload: snapshot, timestamp: new Date().toISOString() });
   };
 
   const handleClear = () => {
@@ -200,21 +77,35 @@ export default function EditorPanel({ state, dispatch, addHistory }) {
     dispatch({ type: ACTIONS.CLEAR_RESULTS });
   };
 
+  async function formatSql(){
+    const editor=editorRef.current, model=editor?.getModel(), original=model?.getValue();
+    if(!original)return;
+    try{
+      const {format}=await import('sql-formatter');
+      const formatted=format(original,{language:'postgresql',keywordCase:values.formatting==='uppercase'?'upper':values.formatting==='lowercase'?'lower':'preserve'});
+      if(model.isDisposed() || model.getValue()!==original)return;
+      editor.pushUndoStop();editor.executeEdits('format',[{range:model.getFullModelRange(),text:formatted}]);editor.pushUndoStop();setFormatError('');
+    }catch{setFormatError('Formatting unavailable for this statement.');}
+  }
   const ActionIcon  = MODE_LABELS[activeMode]?.icon  || Play;
   const actionLabel = MODE_LABELS[activeMode]?.label || 'Run';
 
   return (
-    <div className="flex flex-col h-full panel">
+    <div className="editor-panel flex flex-col h-full panel" onKeyDownCapture={e=>{
+      if(mode==='sql'&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.stopPropagation();handleRun();}
+    }}>
       <div className="flex items-center justify-between px-3 py-2 border-b border-border flex-shrink-0">
         <span className="text-xs text-gray-500 font-mono uppercase tracking-wider">
-          {mode === 'sql' ? 'SQL Editor' : 'Natural Language'}
+          {t(mode === 'sql' ? 'SQL Editor' : 'Natural Language')}
         </span>
         <div className="flex items-center gap-2">
+          {mode==='sql' && sql && <><button aria-label="Format SQL" title="Format SQL" className="btn-ghost" disabled={isLoading} onClick={formatSql}><AlignLeft size={15}/></button>
+            <CopyButton text={sql} label="Copy editor SQL"/></>}
           <button onClick={handleClear} className="btn-ghost" title="Clear">
             <RotateCcw size={13} />
-            <span className="hidden sm:inline">Clear</span>
+            <span className="hidden sm:inline"><Phrase>Clear</Phrase></span>
           </button>
-          <button onClick={handleRun} disabled={isLoading} className="btn-primary">
+          <button onClick={handleRun} disabled={isLoading || !input.trim()} className="btn-primary">
             {isLoading ? (
               <>
                 <span className="flex gap-0.5">
@@ -222,33 +113,49 @@ export default function EditorPanel({ state, dispatch, addHistory }) {
                   <span className="thinking-dot w-1 h-1 bg-black rounded-full" />
                   <span className="thinking-dot w-1 h-1 bg-black rounded-full" />
                 </span>
-                Running...
+                <Phrase>Running...</Phrase>
               </>
             ) : (
-              <><ActionIcon size={13} />{actionLabel}</>
+              <><ActionIcon size={13} />{t(actionLabel)}</>
             )}
           </button>
         </div>
       </div>
 
+      {formatError && <p role="alert">{formatError}</p>}
+      {state.originalSql && state.originalSql !== sql && <details className="px-3 text-xs">
+        <summary><Phrase>Original SQL</Phrase></summary><pre className="max-h-32 overflow-auto">{state.originalSql}</pre>
+      </details>}
+      {state.originalInput && state.originalInput !== state.originalSql && <details className="px-3 text-xs">
+        <summary><Phrase>Original input</Phrase></summary><pre>{state.originalInput}</pre>
+      </details>}
+      {state.elapsedMs != null && <p className="px-3 text-xs">Saved request ({state.status}), {Math.round(state.elapsedMs)} ms</p>}
+      {!state.executionPlan && state.planMetrics && Object.entries(state.planMetrics).map(([label,ms]) =>
+        <p key={label} className="px-3 text-xs">{label} {ms} ms</p>)}
+      {state.storageNotes?.map(note => <p key={note} className="px-3 text-xs text-yellow-300">{note}</p>)}
       <div className="flex-1 overflow-hidden">
         {mode === 'sql' ? (
+          <Suspense fallback={<p className="p-3 text-gray-500"><Phrase>Loading SQL editor...</Phrase></p>}>
           <Editor
             height="100%"
             defaultLanguage="sql"
             value={sql}
             onChange={(val) => dispatch({ type: ACTIONS.SET_SQL, payload: val || '' })}
-            theme="vs-dark"
+            onMount={editor=>{editorRef.current=editor;}}
+            theme={light?"atelier-day":"atelier-night"}
             options={{
-              fontSize: 13, fontFamily: "'JetBrains Mono', monospace",
+              placeholder:"Write a SQL query...", automaticLayout:true, readOnly: isLoading, lineHeight:23, fontSize: 14, fontFamily: "Consolas, monospace",
               minimap: { enabled: false }, lineNumbers: 'on',
               scrollBeyondLastLine: false, wordWrap: 'on', padding: { top: 12 },
               renderLineHighlight: 'line', cursorBlinking: 'smooth', smoothScrolling: true,
             }}
           />
+          </Suspense>
         ) : (
           <div className="h-full p-4 flex flex-col gap-3">
+            <VoiceInput disabled={isLoading} value={nlQuery} onText={text=>dispatch({type:ACTIONS.SET_NL_QUERY,payload:text})}/>
             <textarea
+              readOnly={isLoading}
               value={nlQuery}
               onChange={(e) => dispatch({ type: ACTIONS.SET_NL_QUERY, payload: e.target.value })}
               placeholder={`Ask anything about your database in plain English...\n\nExamples:\n• Show me all users who signed up in the last 7 days\n• Find the top 5 customers by total spending\n• Show completed orders from USA sorted by amount`}
@@ -262,6 +169,7 @@ export default function EditorPanel({ state, dispatch, addHistory }) {
           </div>
         )}
       </div>
+      <div className="editor-foot"><span>PostgreSQL</span><span>{isLoading?t('Running...'):(queryStatus==='success'?t('Completed'):queryStatus==='error'?t('Error'):'')}</span><kbd>Ctrl + Enter</kbd></div>
     </div>
   );
 }

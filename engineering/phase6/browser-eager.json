@@ -1,0 +1,42 @@
+{
+  "browser": "Chromium",
+  "warmup": 1,
+  "samples": [
+    {
+      "entry_ready_ms": 569.5,
+      "guest_to_editor_ms": 3078.5999999996275,
+      "mode_switch_ms": 101.39999999990687,
+      "used_js_heap_bytes": 16933656
+    },
+    {
+      "entry_ready_ms": 468.5,
+      "guest_to_editor_ms": 2649,
+      "mode_switch_ms": 160.79999999981374,
+      "used_js_heap_bytes": 17566704
+    },
+    {
+      "entry_ready_ms": 521.3999999999069,
+      "guest_to_editor_ms": 1480.1000000000931,
+      "mode_switch_ms": 121.3000000002794,
+      "used_js_heap_bytes": 17083216
+    },
+    {
+      "entry_ready_ms": 632.0999999996275,
+      "guest_to_editor_ms": 3137.2000000001863,
+      "mode_switch_ms": 76.10000000009313,
+      "used_js_heap_bytes": 17020096
+    },
+    {
+      "entry_ready_ms": 687.3999999999069,
+      "guest_to_editor_ms": 2993.7999999998137,
+      "mode_switch_ms": 106.6999999997206,
+      "used_js_heap_bytes": 16980788
+    }
+  ],
+  "medians": {
+    "entry_ready_ms": 569.5,
+    "guest_to_editor_ms": 2993.7999999998137,
+    "mode_switch_ms": 106.6999999997206,
+    "used_js_heap_bytes": 17020096
+  }
+}

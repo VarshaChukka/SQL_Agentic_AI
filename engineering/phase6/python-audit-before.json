@@ -1,0 +1,95 @@
+{
+  "langchain": {
+    "version": "0.2.1",
+    "advisories": [
+      "PYSEC-2024-118",
+      "PYSEC-2024-115",
+      "PYSEC-2024-118",
+      "PYSEC-2026-2192",
+      "PYSEC-2024-323",
+      "PYSEC-2026-2192",
+      "PYSEC-2026-2555",
+      "CVE-2024-7774"
+    ]
+  },
+  "langchain-core": {
+    "version": "0.2.3",
+    "advisories": [
+      "PYSEC-2026-1517",
+      "PYSEC-2026-1518",
+      "PYSEC-2026-373",
+      "PYSEC-2026-2562",
+      "PYSEC-2026-2563",
+      "PYSEC-2026-2564",
+      "PYSEC-2026-373",
+      "PYSEC-2026-1518",
+      "PYSEC-2026-1517",
+      "PYSEC-2026-2193",
+      "PYSEC-2026-2564",
+      "PYSEC-2026-2562",
+      "PYSEC-2026-2563"
+    ]
+  },
+  "langchain-text-splitters": {
+    "version": "0.2.1",
+    "advisories": [
+      "PYSEC-2026-1520",
+      "PYSEC-2026-77",
+      "PYSEC-2026-77",
+      "PYSEC-2026-1520"
+    ]
+  },
+  "langgraph": {
+    "version": "0.1.5",
+    "advisories": [
+      "PYSEC-2026-83",
+      "PYSEC-2026-83",
+      "PYSEC-2026-2194"
+    ]
+  },
+  "langsmith": {
+    "version": "0.1.147",
+    "advisories": [
+      "PYSEC-2026-2583",
+      "PYSEC-2026-2555",
+      "PYSEC-2026-2582",
+      "PYSEC-2026-2583",
+      "CVE-2026-59152"
+    ]
+  },
+  "orjson": {
+    "version": "3.13.0",
+    "advisories": [
+      "PYSEC-2026-4404",
+      "PYSEC-2026-4405",
+      "PYSEC-2026-4403",
+      "PYSEC-2026-4406"
+    ]
+  },
+  "python-dotenv": {
+    "version": "1.0.1",
+    "advisories": [
+      "PYSEC-2026-2270",
+      "PYSEC-2026-2270"
+    ]
+  },
+  "starlette": {
+    "version": "0.37.2",
+    "advisories": [
+      "PYSEC-2026-1943",
+      "PYSEC-2026-1941",
+      "PYSEC-2026-161",
+      "PYSEC-2026-161",
+      "PYSEC-2026-2281",
+      "PYSEC-2026-2280",
+      "PYSEC-2026-249",
+      "PYSEC-2026-248",
+      "PYSEC-2026-249",
+      "PYSEC-2026-248",
+      "PYSEC-2026-1943",
+      "PYSEC-2026-1941",
+      "PYSEC-2026-2281",
+      "PYSEC-2026-2280"
+    ]
+  }
+}

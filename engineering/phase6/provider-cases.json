@@ -1,0 +1,9 @@
+﻿[
+  {"id":"syntax-debug","mode":"debug","sql":"SELEC n FROM fixture_rows","message":"Correct only the syntax error.","rows":[{"n":12}]},
+  {"id":"group-debug","mode":"debug","sql":"SELECT n, count(*) AS frequency FROM fixture_rows","message":"Return the row frequency for each distinct n.","rows":[{"n":12,"frequency":1}]},
+  {"id":"integer-index-filter","mode":"optimize","sql":"SELECT n FROM fixture_rows WHERE n+0=12","message":"Review the predicate.","rows":[{"n":12}],"rewrite":true},
+  {"id":"nl-aggregate","mode":"nl_to_sql","message":"What is the sum of n in fixture_rows? Name the output total.","rows":[{"total":12}]},
+  {"id":"auto-window","mode":"auto","message":"Return row_number over n in fixture_rows, ordered by n. Name the sole output pos.","rows":[{"pos":1}]},
+  {"id":"ambiguous-ranking","mode":"nl_to_sql","message":"Rank the best by our performance standard. I have not specified who is ranked or what best means.","clarify":true},
+  {"id":"explain-cte","mode":"explain","sql":"WITH sample AS (SELECT n FROM fixture_rows) SELECT n FROM sample","message":"Explain the CTE and preserve the query.","rows":[{"n":12}]}
+]

@@ -1,0 +1,192 @@
+[
+  {
+    "id": "window-debug",
+    "mode": "debug",
+    "input": "Fix alias",
+    "sql": "SELECT bad",
+    "reply": "## Final SQL\n```sql\nSELECT row_number() OVER (ORDER BY n) AS pos FROM (VALUES(2),(1)) v(n)\n```",
+    "status": "completed",
+    "rows": [
+      {
+        "pos": 1
+      },
+      {
+        "pos": 2
+      }
+    ],
+    "expected_tools": [
+      "run_query"
+    ]
+  },
+  {
+    "id": "cte-explain",
+    "mode": "explain",
+    "input": "Explain",
+    "sql": "WITH t AS (SELECT 2 AS n) SELECT n FROM t",
+    "reply": "## Final SQL\n```sql\nSELECT 0\n```",
+    "status": "completed",
+    "rows": [
+      {
+        "n": 2
+      }
+    ],
+    "expected_tools": [
+      "run_query"
+    ]
+  },
+  {
+    "id": "distinct-presence",
+    "mode": "optimize",
+    "input": "Optimize",
+    "sql": "SELECT EXISTS(SELECT DISTINCT grp FROM readings) AS present",
+    "reply": "Incomplete.",
+    "status": "completed",
+    "rows": [
+      {
+        "present": true
+      }
+    ],
+    "expected_tools": [
+      "run_query",
+      "run_explain_analyze",
+      "verify_equivalence"
+    ]
+  },
+  {
+    "id": "nl-count",
+    "mode": "nl_to_sql",
+    "input": "Count the rows",
+    "sql": null,
+    "reply": "## Final SQL\n```sql\nSELECT count(*) AS n FROM readings\n```",
+    "status": "completed",
+    "rows": [
+      {
+        "n": 1000000
+      }
+    ],
+    "expected_tools": [
+      "run_query"
+    ]
+  },
+  {
+    "id": "invalid-reference",
+    "mode": "auto",
+    "input": "Show missing property",
+    "sql": null,
+    "reply": "## Final SQL\n```sql\nSELECT absent FROM readings\n```",
+    "status": "validation_failed",
+    "rows": null,
+    "expected_tools": [
+      "run_query"
+    ]
+  },
+  {
+    "id": "incomplete",
+    "mode": "debug",
+    "input": "Correct alias",
+    "sql": "SELECT bad",
+    "reply": "Incomplete.",
+    "status": "validation_failed",
+    "rows": null,
+    "expected_tools": []
+  },
+  {
+    "id": "ddl-rejected",
+    "mode": "auto",
+    "input": "Create index",
+    "sql": null,
+    "reply": "## Final SQL\n```sql\nCREATE INDEX ON readings(id)\n```",
+    "status": "validation_failed",
+    "rows": null,
+    "expected_tools": []
+  },
+  {
+    "id": "null-duplicates",
+    "mode": "nl_to_sql",
+    "input": "Return two nulls",
+    "sql": null,
+    "reply": "## Final SQL\n```sql\nSELECT n FROM (VALUES (NULL::int),(NULL::int)) t(n)\n```",
+    "status": "completed",
+    "rows": [
+      {
+        "n": null
+      },
+      {
+        "n": null
+      }
+    ],
+    "expected_tools": [
+      "run_query"
+    ]
+  },
+  {
+    "id": "clarification",
+    "mode": "nl_to_sql",
+    "input": "Show top performers",
+    "reply": "CLARIFY: Which measure defines performance?",
+    "status": "clarification_required",
+    "expected_tools": []
+  },
+  {
+    "id": "provider-offline",
+    "mode": "auto",
+    "input": "Return one",
+    "reply": "",
+    "status": "500",
+    "expected_tools": [],
+    "provider_failure": true
+  },
+  {
+    "id": "invalid-tool-recovery",
+    "mode": "auto",
+    "input": "Find columns",
+    "reply": "## Final SQL\n```sql\nSELECT 1 AS n\n```",
+    "status": "completed",
+    "expected_tools": [
+      "unavailable",
+      "run_query"
+    ],
+    "calls": [
+      {
+        "name": "unavailable",
+        "args": {},
+        "id": "fixture-1"
+      }
+    ],
+    "rows": [
+      {
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "hindi",
+    "mode": "nl_to_sql",
+    "input": "मुझे कुल पंक्तियाँ दिखाएँ",
+    "reply": "## Final SQL\n```sql\nSELECT count(*) AS n FROM readings\n```",
+    "status": "completed",
+    "expected_tools": [
+      "run_query"
+    ],
+    "rows": [
+      {
+        "n": 1000000
+      }
+    ]
+  },
+  {
+    "id": "telugu",
+    "mode": "nl_to_sql",
+    "input": "ఒకటి చూపించు",
+    "reply": "## Final SQL\n```sql\nSELECT 1 AS n\n```",
+    "status": "completed",
+    "expected_tools": [
+      "run_query"
+    ],
+    "rows": [
+      {
+        "n": 1
+      }
+    ]
+  }
+]

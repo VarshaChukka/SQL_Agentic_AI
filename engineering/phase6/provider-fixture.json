@@ -1,0 +1,107 @@
+[
+  {
+    "id": "syntax-debug",
+    "mode": "debug",
+    "passed": true,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [
+      "run_query"
+    ],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": true,
+    "elapsed_ms": 59.55
+  },
+  {
+    "id": "group-debug",
+    "mode": "debug",
+    "passed": false,
+    "http_status": 200,
+    "status": "validation_failed",
+    "executed": false,
+    "model_tools": [
+      "run_query"
+    ],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": false,
+    "elapsed_ms": 39.81
+  },
+  {
+    "id": "integer-index-filter",
+    "mode": "optimize",
+    "passed": true,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [
+      "run_query"
+    ],
+    "schema_error": false,
+    "verified_rewrite": true,
+    "valid_final_select": true,
+    "elapsed_ms": 57.47
+  },
+  {
+    "id": "nl-aggregate",
+    "mode": "nl_to_sql",
+    "passed": false,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [
+      "run_query"
+    ],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": true,
+    "elapsed_ms": 57.33
+  },
+  {
+    "id": "auto-window",
+    "mode": "auto",
+    "passed": false,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [
+      "run_query"
+    ],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": true,
+    "elapsed_ms": 107.9
+  },
+  {
+    "id": "ambiguous-ranking",
+    "mode": "nl_to_sql",
+    "passed": false,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [
+      "run_query"
+    ],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": true,
+    "elapsed_ms": 60.23
+  },
+  {
+    "id": "explain-cte",
+    "mode": "explain",
+    "passed": true,
+    "http_status": 200,
+    "status": "completed",
+    "executed": true,
+    "model_tools": [
+      "run_query"
+    ],
+    "schema_error": false,
+    "verified_rewrite": false,
+    "valid_final_select": true,
+    "elapsed_ms": 37.61
+  }
+]

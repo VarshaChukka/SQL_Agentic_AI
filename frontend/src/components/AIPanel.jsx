@@ -1,9 +1,14 @@
-import { Bot, CheckCircle2, Circle, AlertCircle, Copy, Check, Clock } from 'lucide-react';
+import { parseWorkspaceError } from '../api/errors';
+import remarkGfm from 'remark-gfm';
+import {usePreferences} from '../store/preferences';
+import Phrase from './Phrase';
+import { Bot, CheckCircle2, Circle, AlertCircle, Copy, Clock } from 'lucide-react';
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import clsx from 'clsx';
 
 const TOOL_LABELS = {
+  verify_equivalence: { label: 'Verifying equivalent results', color: 'text-green-400' },
   get_schema:          { label: 'Reading schema',   color: 'text-blue-400'   },
   run_query:           { label: 'Executing query',  color: 'text-green-400'  },
   run_explain_analyze: { label: 'Analysing plan',   color: 'text-purple-400' },
@@ -11,43 +16,28 @@ const TOOL_LABELS = {
   check_query_safety:  { label: 'Safety check',     color: 'text-orange-400' },
 };
 
-function parseError(raw = '') {
-  if (!raw) return { title: 'Error', message: raw, isRateLimit: false };
-  const isRateLimit = raw.includes('429') || raw.toLowerCase().includes('rate_limit')
-    || raw.toLowerCase().includes('rate limit');
-  if (isRateLimit) {
-    const m = raw.match(/try again in ([0-9]+m[0-9.]+s|[0-9]+\.[0-9]+s)/i);
-    return {
-      title: 'Daily Token Limit Reached',
-      message: `Free quota used. Try again in ${m ? m[1] : 'a few minutes'}.`,
-      isRateLimit: true,
-    };
-  }
-  return { title: 'Agent Error', message: raw, isRateLimit: false };
+
+
+export function CopyButton({ text, label }) {
+  const {t}=usePreferences();
+  const [status, setStatus] = useState('');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('Copied');
+    } catch { setStatus('Copy failed'); }
+    setTimeout(() => setStatus(''), 2000);
+  };
+  return <button onClick={copy} className="btn-ghost p-1" title={t(label)} aria-label={t(label)}>
+    {status ? <span role="status">{t(status)}</span> : <Copy size={12} />}
+  </button>;
 }
 
-/** Bug 9: Copy button for a code block */
 function CopyableCode({ children }) {
-  const [copied, setCopied] = useState(false);
-  const text = typeof children === 'string' ? children : String(children ?? '');
-  const copy = () => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const text = String(children ?? '');
   return (
     <div className="relative group">
-      <button
-        onClick={copy}
-        className="absolute top-2 right-2 p-1 rounded bg-gray-700/60 hover:bg-gray-600
-                   opacity-0 group-hover:opacity-100 transition-opacity"
-        title="Copy SQL"
-      >
-        {copied
-          ? <Check size={11} className="text-green-400" />
-          : <Copy size={11} className="text-gray-300" />
-        }
-      </button>
+      <span className="absolute top-1 right-1"><CopyButton text={text} label="Copy SQL" /></span>
       <code className="block bg-[#0B0F14] p-3 pr-8 rounded-lg text-xs font-mono
                        text-green-300 overflow-x-auto whitespace-pre">
         {text}
@@ -56,25 +46,28 @@ function CopyableCode({ children }) {
   );
 }
 
-function StepItem({ step }) {
+function StepItem({ step,index }) {
   const meta = TOOL_LABELS[step.tool] || { label: step.tool, color: 'text-gray-400' };
   return (
-    <div className="step-item fade-in">
-      <div className={clsx('flex-shrink-0', meta.color)}>
+    <details className="step-item fade-in"><summary><small>{index+1}</small>
+      <span className={clsx('flex-shrink-0', meta.color)}>
         {step.status === 'running'
           ? <Circle size={12} className="animate-pulse" />
-          : <CheckCircle2 size={12} />
+          : step.status === 'completed' ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />
         }
-      </div>
-      <span className={meta.color}>{meta.label}</span>
-    </div>
+      </span>
+      <span className={meta.color}><Phrase>{meta.label}</Phrase> ({step.status})</span></summary>
+      {step.input && <pre>{JSON.stringify(step.input,null,2)}</pre>}
+      {Number.isFinite(step.duration_ms) && <small>{step.duration_ms} ms</small>}
+    </details>
   );
 }
 
 function MarkdownReport({ content }) {
   return (
-    <ReactMarkdown
+    <ReactMarkdown remarkPlugins={[remarkGfm]}
       components={{
+          img({ alt }) { return alt || null; },
         code({ children, className }) {
           const isBlock = className?.includes('language-');
           return isBlock
@@ -108,33 +101,15 @@ function MarkdownReport({ content }) {
 
 export default function AIPanel({ state }) {
   const { agentStatus, agentReport, agentSteps, agentError } = state;
-  const [copied, setCopied] = useState(false);
-
-  const copyReport = () => {
-    if (agentReport) {
-      navigator.clipboard.writeText(agentReport);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  const parsedError = agentError ? parseError(agentError) : null;
-
-  // Deduplicate steps
-  const uniqueSteps = agentSteps.reduce((acc, step) => {
-    const idx = acc.findIndex(s => s.tool === step.tool);
-    if (idx >= 0) { acc[idx] = step; } else { acc.push(step); }
-    return acc;
-  }, []);
-
+  const parsedError = agentError ? parseWorkspaceError(agentError, 'Agent Error') : null;
   return (
-    <div className="flex flex-col h-full">
+    <div className="assistant flex flex-col h-full">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2.5 border-b border-border flex-shrink-0">
         <div className="flex items-center gap-2">
           <Bot size={13} className="text-accent" />
           <span className="text-xs font-semibold text-gray-300 uppercase tracking-wider">
-            AI Assistant
+            <Phrase>AI Assistant</Phrase>
           </span>
           {agentStatus === 'loading' && (
             <span className="flex gap-0.5">
@@ -145,9 +120,7 @@ export default function AIPanel({ state }) {
           )}
         </div>
         {agentReport && (
-          <button onClick={copyReport} className="btn-ghost p-1" title="Copy report">
-            {copied ? <Check size={12} className="text-green-400" /> : <Copy size={12} />}
-          </button>
+          <CopyButton text={agentReport} label="Copy report" />
         )}
       </div>
 
@@ -159,10 +132,9 @@ export default function AIPanel({ state }) {
           <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
             <Bot size={28} className="text-gray-700" />
             <div>
-              <p className="text-xs font-semibold text-gray-500 mb-1">AI Assistant</p>
+              <p className="text-xs font-semibold text-gray-500 mb-1"><Phrase>AI Assistant</Phrase></p>
               <p className="text-xs text-gray-600 leading-relaxed">
-                Run a query, debug SQL, or ask a natural language question.
-                The agent will analyse and respond here.
+                <Phrase>Run a query, debug SQL, or ask a natural language question. The agent will analyse and respond here.</Phrase>
               </p>
             </div>
           </div>
@@ -174,21 +146,21 @@ export default function AIPanel({ state }) {
             <p className="text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">
               Agent thinking…
             </p>
-            {uniqueSteps.map((step, i) => <StepItem key={i} step={step} />)}
-            {uniqueSteps.length === 0 && (
+            {agentSteps.map((step, i) => <StepItem key={i} index={i} step={step} />)}
+            {agentSteps.length === 0 && (
               <p className="text-xs text-gray-500 animate-pulse">Initialising…</p>
             )}
           </div>
         )}
 
         {/* Completed steps summary */}
-        {agentStatus === 'success' && uniqueSteps.length > 0 && (
+        {agentStatus !== 'loading' && agentSteps.length > 0 && (
           <div className="bg-surface rounded-lg p-3 space-y-1 fade-in">
             <p className="text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">
-              Completed {uniqueSteps.length} step{uniqueSteps.length !== 1 ? 's' : ''}
+              Trace: {agentSteps.length} step{agentSteps.length !== 1 ? 's' : ''}
             </p>
-            {uniqueSteps.map((step, i) => (
-              <StepItem key={i} step={{ ...step, status: 'completed' }} />
+            {agentSteps.map((step, i) => (
+              <StepItem key={i} index={i} step={step} />
             ))}
           </div>
         )}

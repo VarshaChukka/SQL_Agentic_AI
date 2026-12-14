@@ -2,10 +2,9 @@
 All tools the LangGraph agent can call autonomously.
 Each tool has a clear docstring — Claude reads these to decide when to use them.
 """
+import json
 from langchain_core.tools import tool
-from config import get_settings
-
-settings = get_settings()
+from services.sql_policy import validate_select
 
 
 @tool
@@ -22,39 +21,72 @@ async def run_query(sql: str) -> dict:
     from services.db import execute_sql
     try:
         result = await execute_sql(sql)
-        return result
+        return json.loads(json.dumps(result, default=str))
     except ValueError as e:
-        return {"error": str(e), "rows": [], "row_count": 0}
-    except Exception as e:
-        return {"error": f"Unexpected error: {str(e)}", "rows": [], "row_count": 0}
+        return {"error": str(e), "sqlstate": getattr(e,"sqlstate",None), "rows": [], "row_count": 0}
+    except Exception:
+        return {"error": "Database tool unavailable.", "rows": [], "row_count": 0}
 
 
 @tool
 async def run_explain_analyze(sql: str) -> dict:
     """
-    Run EXPLAIN (ANALYZE, FORMAT JSON) on a SQL query.
-    Use this to diagnose performance problems.
+    Analyze the execution plan of a SQL SELECT query.
+
+    IMPORTANT:
+    - Pass only the original SQL SELECT query.
+    - Do NOT include EXPLAIN or EXPLAIN ANALYZE.
+    - The database service automatically adds
+      EXPLAIN (ANALYZE, FORMAT JSON).
+
+    Example input:
+    SELECT * FROM users WHERE id = 1;
+
     Reveals:
     - Sequential scans vs index scans
     - Actual vs estimated row counts
-    - Join strategies (hash join, nested loop, merge join)
-    - Most expensive nodes in the query plan
+    - Join strategies
+    - Most expensive execution plan nodes
     - Total execution time
-    Always call this FIRST when user reports a slow or expensive query.
+
+    Use this for performance analysis.
     """
     from services.db import execute_explain
+
     try:
+        sql = sql.strip()
+
+        if sql.upper().startswith("EXPLAIN"):
+            return {
+                "error": (
+                    "Pass only the original SQL query without "
+                    "EXPLAIN. This tool adds EXPLAIN automatically."
+                ),
+                "plan": [],
+                "summary": {}
+            }
+
         plan = await execute_explain(sql)
-        # Extract key metrics for easier agent reasoning
         summary = _summarize_plan(plan)
+
         return {
             "plan": plan,
             "summary": summary
         }
+
     except ValueError as e:
-        return {"error": str(e), "plan": [], "summary": {}}
-    except Exception as e:
-        return {"error": f"Unexpected error: {str(e)}", "plan": [], "summary": {}}
+        return {
+            "error": str(e),
+            "plan": [],
+            "summary": {}
+        }
+
+    except Exception:
+        return {
+            "error": "Database tool unavailable.",
+            "plan": [],
+            "summary": {}
+        }
 
 
 @tool
@@ -69,9 +101,13 @@ async def get_schema(table_name: str = "") -> dict:
     from services.schema import get_full_schema
     try:
         schema = await get_full_schema(table_name if table_name else None)
+        # Defaults may include private literals and are unnecessary for SELECT generation.
+        for table in schema["tables"].values():
+            for column in table["columns"]:
+                column.pop("default", None)
         return schema
-    except Exception as e:
-        return {"error": str(e), "tables": {}}
+    except Exception:
+        return {"error": "Schema unavailable.", "tables": {}}
 
 
 @tool
@@ -90,8 +126,8 @@ async def get_indexes(table_name: str) -> dict:
             "indexes": indexes,
             "count": len(indexes)
         }
-    except Exception as e:
-        return {"error": str(e), "table": table_name, "indexes": []}
+    except Exception:
+        return {"error": "Index catalog unavailable.", "table": table_name, "indexes": []}
 
 
 @tool
@@ -102,19 +138,10 @@ async def check_query_safety(sql: str) -> dict:
     Returns is_safe (bool) and reason if unsafe.
     ALWAYS call this before executing any user-provided SQL query.
     """
-    dangerous = ["DROP", "DELETE", "TRUNCATE", "ALTER", "UPDATE", "INSERT"]
-    upper_sql = sql.upper().strip()
-
-    for keyword in dangerous:
-        if upper_sql.startswith(keyword) or f" {keyword} " in upper_sql:
-            if not settings.allow_destructive_queries:
-                return {
-                    "is_safe": False,
-                    "reason": (
-                        f"Query contains '{keyword}' which is not allowed. "
-                        "Only SELECT queries are permitted."
-                    ),
-                }
+    try:
+        validate_select(sql)
+    except ValueError as exc:
+        return {"is_safe": False, "reason": str(exc)}
 
     return {
         "is_safe": True,
@@ -140,11 +167,11 @@ def _summarize_plan(plan: list) -> dict:
         _walk_plan(root, seq_scans, index_scans)
 
         return {
-            "total_execution_time_ms": plan[0].get("Execution Time", 0),
-            "planning_time_ms": plan[0].get("Planning Time", 0),
+            "total_execution_time_ms": plan[0].get("Execution Time"),
+            "planning_time_ms": plan[0].get("Planning Time"),
             "root_node_type": root.get("Node Type", ""),
-            "total_cost": root.get("Total Cost", 0),
-            "actual_rows": root.get("Actual Rows", 0),
+            "total_cost": root.get("Total Cost"),
+            "actual_rows": root.get("Actual Rows"),
             "sequential_scans": seq_scans,
             "index_scans": index_scans,
             "has_seq_scans": len(seq_scans) > 0,
@@ -160,14 +187,14 @@ def _walk_plan(node: dict, seq_scans: list, index_scans: list):
     if node_type == "Seq Scan":
         seq_scans.append({
             "table": node.get("Relation Name", ""),
-            "rows": node.get("Actual Rows", 0),
-            "cost": node.get("Total Cost", 0),
+            "rows": node.get("Actual Rows"),
+            "cost": node.get("Total Cost"),
         })
     elif "Index" in node_type:
         index_scans.append({
             "table": node.get("Relation Name", ""),
             "index": node.get("Index Name", ""),
-            "rows": node.get("Actual Rows", 0),
+            "rows": node.get("Actual Rows"),
         })
 
     for child in node.get("Plans", []):

@@ -1,23 +1,28 @@
 # Web framework
-fastapi==0.111.0
-uvicorn[standard]==0.29.0
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
 
 # LangGraph + LangChain (agent core)
-langgraph==0.1.5
-langchain==0.2.1
-langchain-groq==0.1.6
-langchain-core==0.2.3
+langgraph==1.3.3
+langchain-groq==1.2.1
+langchain-core==1.9.4
 
 # Database
+pglast==7.25
 asyncpg==0.29.0
-sqlalchemy[asyncio]==2.0.30
 
 # Validation
-pydantic==2.7.1
-pydantic-settings==2.2.1
+pydantic==2.14.4
+pydantic-settings==2.16.4
 
 # Environment
-python-dotenv==1.0.1
+python-dotenv==1.2.4
 
 # CORS + HTTP
-httpx==0.27.0
+httpx==0.29.0
+# Authentication and verified identities
+argon2-cffi>=23.1,<26
+google-auth[requests]>=2.29,<3
+email-validator>=2.1,<3
+phonenumbers>=8.13,<10
+Pillow>=10.1,<14

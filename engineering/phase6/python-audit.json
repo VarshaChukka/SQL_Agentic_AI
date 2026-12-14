@@ -1,0 +1,392 @@
+[
+  {
+    "name": "annotated-doc",
+    "version": "0.0.7",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "annotated-types",
+    "version": "0.8.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "anyio",
+    "version": "4.16.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "argon2-cffi",
+    "version": "25.1.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "argon2-cffi-bindings",
+    "version": "26.2.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "async-timeout",
+    "version": "5.0.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "asyncpg",
+    "version": "0.29.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "certifi",
+    "version": "2026.11.20",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "cffi",
+    "version": "2.1.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "charset-normalizer",
+    "version": "3.5.3",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "click",
+    "version": "8.5.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "cryptography",
+    "version": "51.0.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "distro",
+    "version": "1.9.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "dnspython",
+    "version": "2.9.2",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "email-validator",
+    "version": "2.4.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "fastapi",
+    "version": "0.168.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "google-auth",
+    "version": "2.63.5",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "groq",
+    "version": "1.7.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "h11",
+    "version": "0.16.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "httpcore",
+    "version": "1.0.9",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "httpcore2",
+    "version": "2.18.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "httptools",
+    "version": "0.9.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "httpx",
+    "version": "0.29.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "httpx2",
+    "version": "2.18.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "idna",
+    "version": "3.22",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "jsonpatch",
+    "version": "1.48",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "jsonpointer",
+    "version": "3.12",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "langchain-core",
+    "version": "1.9.4",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "langchain-groq",
+    "version": "1.2.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "langchain-protocol",
+    "version": "0.0.22",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "langgraph",
+    "version": "1.3.3",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "langgraph-checkpoint",
+    "version": "4.3.2",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "langgraph-prebuilt",
+    "version": "1.1.3",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "langgraph-sdk",
+    "version": "0.4.17",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "langsmith",
+    "version": "0.16.12",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "meteorjson",
+    "version": "3.13.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "opentelemetry-api",
+    "version": "1.46.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "ormsgpack",
+    "version": "1.13.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "packaging",
+    "version": "26.4",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "pglast",
+    "version": "7.25",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "phonenumbers",
+    "version": "9.0.45",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "pillow",
+    "version": "13.0.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "pyasn1",
+    "version": "0.6.5",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "pyasn1-modules",
+    "version": "0.4.2",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "pycparser",
+    "version": "3.12",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "pydantic",
+    "version": "2.14.4",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "pydantic-core",
+    "version": "2.50.5",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "pydantic-settings",
+    "version": "2.16.4",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "python-dotenv",
+    "version": "1.2.4",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "pyyaml",
+    "version": "6.0.4",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "requests",
+    "version": "2.34.2",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "requests-toolbelt",
+    "version": "1.0.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "sniffio",
+    "version": "1.3.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "starlette",
+    "version": "1.10.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "tenacity",
+    "version": "9.2.1",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "truststore",
+    "version": "0.10.5",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "typing-extensions",
+    "version": "4.16.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "typing-inspection",
+    "version": "0.4.5",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "urllib3",
+    "version": "2.8.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "uuid-utils",
+    "version": "0.20.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "uvicorn",
+    "version": "0.56.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "watchfiles",
+    "version": "1.3.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "websockets",
+    "version": "17.4",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "xxhash",
+    "version": "4.1.0",
+    "skipped": null,
+    "advisories": []
+  },
+  {
+    "name": "zstandard",
+    "version": "0.26.0",
+    "skipped": null,
+    "advisories": []
+  }
+]

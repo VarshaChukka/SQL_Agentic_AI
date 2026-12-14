@@ -29,3 +29,24 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Additional security
+.env.*
+!.env.example
+*.pem
+*.key
+*.dump
+*.sqlite
+*.sqlite3
+*.zip
+
+# Testing and coverage
+.coverage
+htmlcov/
+coverage/
+playwright-report/
+test-results/
+
+# Python analysis cache
+.ruff_cache/
+.mypy_cache/
