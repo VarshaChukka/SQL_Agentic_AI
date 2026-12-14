@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f9faff"/><stop offset="1" stop-color="#e7dfff"/></linearGradient></defs>
+<rect x="1" y="1" width="1198" height="418" rx="26" fill="url(#bg)" stroke="#d9d9f1"/>
+<text x="40" y="54" font-family="Inter,Arial,sans-serif" font-size="27" font-weight="800" fill="#29264f">Application interface</text>
+<text x="40" y="82" font-family="Inter,Arial,sans-serif" font-size="14" fill="#625e88">Main work areas represented in the current React application</text>
+<path d="M40 101 H1160" stroke="#b9a9ec" stroke-width="2"/>
+
+            <rect x="60" y="140" width="340" height="100" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="78" y="169" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">SQL editor</text>
+            <text x="78" y="195" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Monaco editor · Query and agent modes</text>
+            <rect x="430" y="140" width="340" height="100" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="448" y="169" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">AI report and chat</text>
+            <text x="448" y="195" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Agent report · Tool steps · SQL assistant</text>
+            <rect x="800" y="140" width="340" height="100" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="818" y="169" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">Query history</text>
+            <text x="818" y="195" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Recent queries · Status · Restore</text>
+            <rect x="60" y="280" width="510" height="100" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="78" y="309" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">Results</text>
+            <text x="78" y="335" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Tabular query output and error states</text>
+            <rect x="630" y="280" width="510" height="100" rx="16" fill="#fff" stroke="#d9d9f1"/>
+            <text x="648" y="309" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#29264f">Execution plan</text>
+            <text x="648" y="335" font-family="Inter,Arial,sans-serif" font-size="13" fill="#5d5b82">Visualized PostgreSQL plan nodes</text>
+</svg>
